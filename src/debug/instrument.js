@@ -5,12 +5,17 @@ const children = (n) => {
   for (let c = n?.firstChild; c; c = c.nextSibling) result.push(c)
   return result
 }
-const bodyOf = (n) => n.getChild('ClassBody')
+const bodyOf = (n) =>
+  n.getChild('ClassBody') ||
+  n.getChild('InterfaceBody') ||
+  n.getChild('RecordBody') ||
+  n.getChild('EnumBody')?.getChild('EnumBodyDeclarations')
+const classLike = (n) => /^(Class|Interface|Enum|Record)Declaration$/.test(n.name)
 const def = (n) => n?.getChild('Definition')
 const methods = (n) => bodyOf(n)?.getChildren('MethodDeclaration') ?? []
 
 // All insertions preserve source line numbers, including wrapped single-line bodies.
-export function instrument(source, recorder, token) {
+export function instrument(source, recorder, token, wrapped = false) {
   // Lezer tokenizes adjacent generic closers as shift operators in declarations.
   // Separate them for parsing only. Compile the original text, including real shifts.
   const offsets = []
@@ -30,7 +35,22 @@ export function instrument(source, recorder, token) {
   const edits = []
   const naked = []
   const insert = (pos, s, end = pos) => edits.push({ pos, end, s })
-  const top = root.getChildren('ClassDeclaration')
+  const top = children(root).filter(classLike)
+  if (!wrapped && !top.length) {
+    const prefix = children(root)
+      .filter((n) => n.name === 'ImportDeclaration' || n.name === 'PackageDeclaration')
+      .at(-1)
+    const at = prefix ? offsets[prefix.to] : 0
+    const code = source.slice(at)
+    const main = /\bstatic\s+void\s+main\s*\(/.test(code)
+    const wrapper = ' class Main { ' + (main ? '' : 'public static void main(String[] args){ ')
+    return instrument(
+      source.slice(0, at) + wrapper + code + '\n' + (main ? '}' : '}}'),
+      recorder,
+      token,
+      true,
+    )
+  }
   const primary = top.find((c) => methods(c).some((m) => text(def(m)) === 'main')) || top[0]
   const pkg = text(root.getChild('PackageDeclaration')).replace(/^package\s+|;$/g, '')
   const name = text(def(primary)) || 'Main'
@@ -54,7 +74,16 @@ export function instrument(source, recorder, token) {
       .map(([k, v]) => JSON.stringify(k) + ',' + JSON.stringify(v.type) + ',' + v.expr)
       .join(',') +
     '}'
-  const hit = (n, event, env) => '__SW.hit(' + line(n) + ',"' + event + '",' + vars(env) + ');'
+  // Probe ids distinguish different statements and loops on the same line.
+  // Only the id crosses the Java/JS boundary, so source text is never evaluated as JS.
+  const sites = []
+  const loops = []
+  function site(n, phase = '', expression = n) {
+    const code = text(expression).trim()
+    return sites.push({ line: line(n), code: code.slice(0, 400), scope: [...loops], phase }) - 1
+  }
+  const hit = (n, event, env, phase = '') =>
+    '__SW.hit(' + site(n, phase) + ',"' + event + '",' + vars(env) + ');'
   function bind(env, decl, all = false) {
     const ds = decl.getChildren('VariableDeclarator')
     const typeNode = children(decl).find((c) =>
@@ -78,20 +107,43 @@ export function instrument(source, recorder, token) {
       insert(node.to, '}')
     }
   }
-  function condition(n, part, env) {
-    if (!part || /\binstanceof\b/.test(text(part))) return
+  function condition(n, part, env, phase = '') {
+    if (!part || /\binstanceof\b/.test(text(part)) || (phase && /^\(?\s*true\s*\)?$/.test(text(part))))
+      return false
     insert(part.from, '(__SW.test(')
-    insert(part.to, ',' + line(n) + ',' + vars(env) + '))')
+    insert(part.to, ',' + site(n, phase, part) + ',' + vars(env) + '))')
+    return true
   }
 
+  function lambdaBodies(n) {
+    // Only capture the lambda's own scope. Capturing extra outer locals
+    // would make Java reject otherwise valid non-final variables.
+    if (n.name === 'LambdaExpression') {
+      const body = n.getChild('Block')
+      if (!body) return
+      const args = new Map()
+      if (def(n)) bind(args, n, true)
+      for (const p of children(n.getChild('FormalParameters')).filter((p) =>
+        p.name.endsWith('Parameter'),
+      ))
+        bind(args, p, true)
+      insert(body.from + 1, '__SW.enter("lambda");try{' + hit(n, 'call', args))
+      children(body).forEach((s) => statement(s, args))
+      insert(body.to - 1, '}finally{__SW.exit();}')
+      return
+    }
+    if (n.name !== 'ClassBody') children(n).forEach(lambdaBodies)
+  }
   function statement(n, env) {
     const kids = children(n).filter((c) => !c.name.endsWith('Comment'))
     switch (n.name) {
       case 'LocalVariableDeclaration':
+        lambdaBodies(n)
         bind(env, n)
         insert(n.to, hit(n, 'declare', env))
         break
       case 'ExpressionStatement': {
+        lambdaBodies(n)
         const lhs = n.getChild('AssignmentExpression')?.firstChild
         if (lhs?.name === 'Identifier' && env.has(text(lhs))) {
           const key = text(lhs)
@@ -107,16 +159,26 @@ export function instrument(source, recorder, token) {
         insert(n.from, hit(n, n.name.replace('Statement', '').toLowerCase(), env))
         break
       case 'IfStatement':
-      case 'WhileStatement':
-      case 'DoStatement':
         condition(n, n.getChild('ParenthesizedExpression'), env)
         for (const s of kids.filter((c) => c.name === 'Block' || c.name.endsWith('Statement')))
           block(s, env)
         break
+      case 'WhileStatement':
+      case 'DoStatement': {
+        loops.push(n.from)
+        const part = n.getChild('ParenthesizedExpression')
+        const after = n.name === 'DoStatement'
+        const checked = condition(after ? part : n, part, env, after ? 'after' : 'test')
+        const body = kids.find((c) => c.name === 'Block' || c.name.endsWith('Statement'))
+        block(body, env, after || !checked ? hit(n, 'loop', env, 'begin') : '')
+        loops.pop()
+        break
+      }
       case 'ForStatement':
       case 'EnhancedForStatement': {
         const spec = n.getChild('ForSpec')
         if (!spec) break
+        loops.push(n.from)
         const local = new Map(env)
         const decl = spec.getChild('LocalVariableDeclaration')
         if (decl) bind(local, decl)
@@ -124,8 +186,9 @@ export function instrument(source, recorder, token) {
         const parts = children(spec).filter((c) => !c.name.endsWith('Comment'))
         const init = parts.findIndex((c) => c.name === ';' || c.name === 'LocalVariableDeclaration')
         const test = init !== -1 ? parts[init + 1] : null
-        if (test && test.name !== ';') condition(n, test, local)
-        block(kids.at(-1), local, !test || test.name === ';' ? hit(n, 'loop', local) : '')
+        const checked = test && test.name !== ';' && condition(n, test, local, 'test')
+        block(kids.at(-1), local, checked ? '' : hit(n, 'loop', local, 'begin'))
+        loops.pop()
         break
       }
       case 'Block':
@@ -171,33 +234,42 @@ export function instrument(source, recorder, token) {
       bind(/\bstatic\b/.test(text(f.getChild('Modifiers'))) ? statics : fields, f, true)
     }
     // Read user-defined object fields from inside their own class, including private fields.
-    if (fields.size) {
+    if (cls.name === 'RecordDeclaration') {
+      for (const arg of cls.getChild('RecordHeader')?.getChildren('RecordComponent') || [])
+        bind(fields, arg, true)
+    }
+    if (fields.size && (cls.name === 'ClassDeclaration' || cls.name === 'RecordDeclaration')) {
       const head = parsed.slice(cls.from, body.from)
       const at = head.match(/\bpermits\b/)?.index ?? head.length
       insert(cls.from + at, (/\bimplements\b/.test(head) ? ',' : ' implements ') + ' __SWView ')
       const values = [...fields.keys()].map((k) => JSON.stringify(k) + ',this.' + k)
       insert(body.to - 1, ' public Object[] __swRead(){return new Object[]{' + values.join(',') + '};}')
     }
-    for (const method of methods(cls)) {
-      const b = method.getChild('Block')
+    for (const method of [...methods(cls), ...body.getChildren('ConstructorDeclaration')]) {
+      const b = method.getChild('Block') || method.getChild('ConstructorBody')
       if (!b) continue
       const fn = text(def(method))
       const env = new Map(statics)
       if (!/\bstatic\b/.test(text(method.getChild('Modifiers')))) {
         env.set('this', { type: text(def(cls)), expr: 'this', ready: true })
+        // Expose instance arrays and collections even when there is no local alias.
+        if (method.name !== 'ConstructorDeclaration')
+          for (const [key, field] of fields) {
+            env.set(key, { ...field, expr: 'this.' + key })
+          }
       }
       const params = method.getChild('FormalParameters')
       for (const arg of children(params).filter((c) => c.name.endsWith('Parameter'))) {
         if (fn !== 'main' || text(def(arg)) !== 'args') bind(env, arg, true)
       }
       insert(
-        b.from + 1,
+        b.getChild('ExplicitConstructorInvocation')?.to ?? b.from + 1,
         '__SW.enter("' + fn + '");try{' + (fn === 'main' ? '' : hit(method, 'call', env)),
       )
       children(b).forEach((s) => statement(s, env))
       insert(b.to - 1, '}finally{__SW.exit();}')
     }
-    body.getChildren('ClassDeclaration').forEach(visitClass)
+    children(body).filter(classLike).forEach(visitClass)
   }
   top.forEach(visitClass)
   const arrayReaders = ['int', 'long', 'byte', 'short', 'float', 'double', 'boolean', 'char']
@@ -212,10 +284,10 @@ export function instrument(source, recorder, token) {
   const runtime = recorder
     .replace('/* PRIMITIVE_ARRAYS */', arrayReaders)
     .replaceAll('__SW_TOKEN__', token)
-  return { mainClass, plain: apply(naked), debug: apply([...naked, ...edits]) + '\n' + runtime }
+  return { mainClass, sites, plain: apply(naked), debug: apply([...naked, ...edits]) + '\n' + runtime }
 }
 
-export function decode(stdout, token) {
+export function decode(stdout, token, sites = []) {
   const [start, ...chunks] = stdout.split(token)
   let output = start,
     limited = false
@@ -229,9 +301,10 @@ export function decode(stdout, token) {
     const data = chunk.slice(0, end).trim()
     if (data === 'limit') limited = true
     else {
-      const [line, action, calls, variables, heap] = JSON.parse(data)
+      const [id, action, calls, variables, heap] = JSON.parse(data)
+      const location = sites[id] || { line: id }
       const vars = variables.map(([name, type, value]) => ({ name, type, value }))
-      frames.push({ line, action, calls, vars, heap, outputLength: output.length })
+      frames.push({ ...location, action, calls, vars, heap, outputLength: output.length })
     }
     output += chunk.slice(end + 1)
   }

@@ -56,43 +56,85 @@ export const names = {
   value: 'Value',
   chain: 'Linked list',
 }
-export function modes(frame, v) {
+export function diagramKind(frame, v) {
   const o = obj(frame, v.value)
-  if (!o) return ['value']
+  if (!o) return 'value'
   const { kind, items } = o
   if (kind === 'object') {
     const keys = fields(frame, v.value).map(([name]) => name)
-    if (keys.some((f) => treeFields.test(f))) return ['tree', 'object', 'nodes']
-    if (keys.some((f) => links.test(f))) return ['chain', 'object', 'nodes']
-    if (keys.some((f) => graphFields.test(f))) return ['nodes', 'object']
-    return ['object', 'nodes']
+    if (keys.some((f) => treeFields.test(f))) return 'tree'
+    if (keys.some((f) => links.test(f))) return 'chain'
+    if (keys.some((f) => graphFields.test(f))) return 'nodes'
+    return 'object'
   }
   const rows = kind === 'map' ? pairs(items).map((p) => p[1]) : items
   const nested = rows.some((r) => seq.includes(obj(frame, r)?.kind))
   const adjacency = /^(adj|adjList|graph|adjacency(List)?|neighbors|neighbours)$/i.test(v.name)
-  if (kind === 'map') return nested || adjacency ? ['graph', 'map'] : ['map', 'graph']
-  if (nested || v.type.includes('[][]') || /<\w+</.test(v.type)) {
-    const views = ['matrix', 'graph', 'edges', 'adjMatrix']
-    const chosen = /^edges?$/i.test(v.name)
-      ? 'edges'
-      : /^(adjMatrix|adjacencyMatrix)$/i.test(v.name)
-        ? 'adjMatrix'
-        : adjacency
-          ? 'graph'
-          : 'matrix'
-    return [chosen, ...views.filter((x) => x !== chosen)]
+  if (kind === 'map') return nested || adjacency ? 'graph' : 'map'
+  if (kind === 'stack' || kind === 'queue' || kind === 'linked')
+    return /^(?:java\.util\.)?Queue\b/.test(v.type) ? 'queue' : kind
+  if (nested || /\]\s*\[/.test(v.type) || /<\w+</.test(v.type)) {
+    if (/^(?:edges?|edgeList)$/i.test(v.name)) return 'edges'
+    if (/^(?:adjMatrix|adjacencyMatrix|graphMatrix)$/i.test(v.name)) return 'adjMatrix'
+    if (adjacency) {
+      const binarySquare =
+        kind === 'array' &&
+        items.length > 1 &&
+        items.every((ref) => {
+          const row = obj(frame, ref)?.items
+          return (
+            row?.length === items.length && row.every((x) => ['0', '1', 'true', 'false'].includes(x))
+          )
+        })
+      return binarySquare ? 'adjMatrix' : 'graph'
+    }
+    return 'matrix'
   }
-  const normal = /^Queue\b/.test(v.type) ? 'queue' : kind
-  return [...new Set([normal, 'array', 'linked', 'stack', 'queue', 'tree'])]
+  return kind
 }
-export function pick(frame, selected) {
+export function pick(frame, selected, prior, previousName) {
   const vars = frame?.vars || []
-  return (
-    vars.find((v) => v.name === selected) ||
-    vars.find((v) => typeof v.value === 'number' && modes(frame, v)[0] !== 'object') ||
-    vars.find((v) => v.type !== 'Scanner') ||
-    vars[0]
-  )
+  const manual = vars.find((v) => v.name === selected)
+  if (manual) return manual
+  const ids = new Set(frame?.code?.match(/[\w$]+/g) || [])
+  // Follow an assignment or method receiver first, then keep a structure
+  // visible across counter updates and condition checks.
+  const score = (v) => {
+    const kind = diagramKind(frame, v)
+    const object = obj(frame, v.value)
+    if (kind === 'object' && !object.items.length) return -10
+    const structured = kind !== 'value'
+    const fresh = changed(frame, prior, v)
+    return (
+      (structured ? 20 : 0) +
+      (ids.has(v.name) ? 9 : 0) +
+      (fresh ? 6 : 0) +
+      (previousName === v.name ? 2 : 0)
+    )
+  }
+  return vars.map((v) => ({ v, s: score(v) })).sort((a, b) => b.s - a.s)[0]?.v
+}
+
+export function activeIndex(frame, v, prior) {
+  const values = obj(frame, v?.value)?.items
+  if (!values) return null
+  const escaped = v.name.replaceAll('$', '\\$')
+  const expression = frame.code?.match(
+    new RegExp('(?:^|[^\\w$])' + escaped + '\\s*\\[\\s*([\\w$]+)\\s*\\]'),
+  )?.[1]
+  const explicit = frame.vars.find((item) => item.name === expression)
+  const loopVar =
+    frame.phase === 'test' &&
+    (frame.code.match(/[\w$]+/g) ?? [])
+      .map((name) =>
+        frame.vars.find((item) => item.name === name && /^(?:int|long|short|var)$/.test(item.type)),
+      )
+      .find(Boolean)
+  const before = obj(prior, prior?.vars.find((item) => item.name === v.name)?.value)
+  const delta = before ? values.findIndex((x, i) => x !== before.items[i]) : -1
+  const pointer = explicit || loopVar
+  const index = Number(pointer?.value ?? (expression && /^\d+$/.test(expression) ? expression : delta))
+  return index >= 0 && index < values.length ? { index, name: pointer?.name } : null
 }
 export function chain(frame, root) {
   const seen = new Map(),
@@ -175,16 +217,40 @@ export function network(frame, root, mode) {
 export function changed(frame, prior, v) {
   const old = prior?.vars.find((o) => o.name === v.name)
   if (!old) return true
-  return (
-    summary(frame, v.value) !== summary(prior, old.value) ||
-    (typeof v.value === 'number' && JSON.stringify(frame.heap) !== JSON.stringify(prior.heap))
-  )
+  if (typeof v.value !== 'number' || typeof old.value !== 'number') return v.value !== old.value
+  const seen = new Set()
+  function equal(a, b) {
+    if (typeof a !== 'number' || typeof b !== 'number') return a === b
+    const key = a + ':' + b
+    if (seen.has(key)) return true
+    seen.add(key)
+    const x = obj(frame, a),
+      y = obj(prior, b)
+    return (
+      x &&
+      y &&
+      x.type === y.type &&
+      x.size === y.size &&
+      x.items.length === y.items.length &&
+      x.items.every((r, i) => equal(r, y.items[i]))
+    )
+  }
+  return !equal(v.value, old.value)
 }
 export function explain(source, frame, prior, output) {
   if (!frame) return 'Run or debug your code to inspect its values.'
   const { action, line, vars } = frame
-  const code = source.split('\n')[line - 1]?.trim() || ''
-  if (action === 'true' || action === 'false') return 'The condition evaluated to ' + action + '.'
+  const code = frame.code || source.split('\n')[line - 1]?.trim() || ''
+  if (action === 'true' || action === 'false') {
+    const values = new Map(vars.filter((v) => typeof v.value === 'string').map((v) => [v.name, v.value]))
+    const check = code.replace(/[\w$]+/g, (name) => values.get(name) ?? name)
+    return (
+      check.replace(/\s*(<=|>=|==|!=|<|>)\s*/g, ' $1 ') +
+      ' → ' +
+      action +
+      (action === 'false' && frame.phase ? ' · loop ends' : '')
+    )
+  }
   if (action === 'call') return 'Entered ' + frame.calls.at(-1) + '().'
   if (action === 'return') return 'Returning from ' + frame.calls.at(-1) + '().'
   if (action === 'loop') return 'Started the next iteration.'
@@ -199,6 +265,31 @@ export function explain(source, frame, prior, output) {
         .trim()
         .slice(0, 100)
     )
+  const array = vars.find((v) => obj(frame, v.value)?.kind === 'array' && code.includes(v.name))
+  if (array) {
+    const now = obj(frame, array.value)
+    const old = obj(prior, prior?.vars.find((v) => v.name === array.name)?.value)
+    if (!old && action === 'declare')
+      return (
+        'Created ' + array.name + ' with ' + now.size + (now.size === 1 ? ' element.' : ' elements.')
+      )
+    const position = activeIndex(frame, array, prior)
+    if (old && position) {
+      const i = position.index
+      if (now.items[i] !== old.items[i] || /next\w*\(/.test(code)) {
+        return (
+          array.name +
+          '[' +
+          i +
+          ']  ' +
+          label(prior, old.items[i]) +
+          ' → ' +
+          label(frame, now.items[i]) +
+          (/\.next\w*\(/.test(code) ? '  ·  read from input' : '')
+        )
+      }
+    }
+  }
   const operation = code.match(
     /([\w$]+)\.(push|pop|offer|poll|add|addFirst|addLast|removeFirst|removeLast|put)\s*\(/,
   )

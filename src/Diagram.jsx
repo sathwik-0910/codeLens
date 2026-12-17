@@ -1,6 +1,6 @@
 import React, { useId, useLayoutEffect, useRef } from 'react'
 import { ArrowRight, ArrowLeft, Braces } from 'lucide-react'
-import { fields, chain, label, network, obj, pairs, summary } from './debug/model'
+import { activeIndex, fields, chain, label, network, obj, pairs, summary } from './debug/model'
 
 function Network({ frame, value, mode }) {
   const arrow = useId()
@@ -161,19 +161,25 @@ function TraceDiagram({ frame, prior, v, mode }) {
   }
   if (!o.items.length) return <Empty text={v.name + ' is empty'} />
   if (mode === 'map') return <Rows rows={pairs(o.items).map((p) => p.map((r) => summary(frame, r)))} />
-  if (mode === 'matrix')
+  if (mode === 'matrix') {
+    const before = obj(prior, prior?.vars.find((a) => a.name === v.name)?.value)
     return (
       <div className="matrix">
         {o.items.map((ref, i) => (
           <div className="sequence" key={i}>
             <small>{i}</small>
             {(obj(frame, ref)?.items || [ref]).map((r, j) => (
-              <Cell key={j} value={label(frame, r)} />
+              <Cell
+                key={j}
+                value={label(frame, r)}
+                active={!!before && r !== obj(prior, before.items[i])?.items[j]}
+              />
             ))}
           </div>
         ))}
       </div>
     )
+  }
   const { values, cycle } =
     mode === 'chain' ? chain(frame, v.value) : { values: o.items.map((r) => label(frame, r)) }
   const old = obj(prior, prior?.vars.find((a) => a.name === v.name)?.value)
@@ -195,7 +201,7 @@ function TraceDiagram({ frame, prior, v, mode }) {
     )
   const linked = mode === 'linked' || mode === 'chain'
   const queue = mode === 'queue'
-  const index = frame.vars.find((item) => ['i', 'idx', 'index', 'j'].includes(item.name))?.value
+  const pointer = activeIndex(frame, v, prior)
   return (
     <div className="sequence">
       {values.map((val, i) => {
@@ -209,8 +215,10 @@ function TraceDiagram({ frame, prior, v, mode }) {
                 : i === values.length - 1
                   ? 'back'
                   : ''
-              : mode === 'array' && String(i) === index
-                ? '↑'
+              : mode === 'array' && i === pointer?.index
+                ? pointer.name
+                  ? pointer.name + ' = ' + i
+                  : '↓'
                 : ''
         return (
           <React.Fragment key={i}>

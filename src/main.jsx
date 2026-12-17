@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  BookOpen,
   Bug,
   ChevronDown,
   ChevronLeft,
@@ -28,17 +27,17 @@ import {
   Box,
   Minus,
   Plus,
-  Braces,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Editor from './Editor'
 import Diagram from './Diagram'
-import { changed, explain, modes, names, obj, pick, summary } from './debug/model'
+import { changed, diagramKind, explain, names, obj, pick, summary } from './debug/model'
+import { timeline, inputHint, inputError } from './debug/timeline'
+import Loops from './Loops'
 import { run, stop } from './debug/runner'
-import { examples } from './examples'
-import samples from './samples.json'
+import { array as starter } from './samples.json'
 
 function read(key, defaultValue) {
   try {
@@ -104,19 +103,20 @@ function Help({ close }) {
           </Tool>
         </header>
         <p>
-          Write a single Java class with a <code>public static void main(String[] args)</code> method.
-          Add any input in <b>Stdin</b> before running.
+          Write Java statements directly, or use one file with a{' '}
+          <code>public static void main(String[] args)</code> method. Enter values for{' '}
+          <code>System.in</code> below the editor. Use spaces or new lines between numbers.
         </p>
         <p>
-          <b>Run</b> shows the final output and state. <b>Debug</b> opens the first recorded step. Move
-          the slider or click a line number to revisit a statement. The step shows what changed after the
-          highlighted line. Conditions show their result, and return statements pause before returning.
+          <b>Run</b> shows the final output and state. <b>Debug</b> keeps that output visible and returns
+          to the first step. Move the slider or click a line number to revisit a statement. The step
+          shows what changed after the highlighted line. Conditions show their result, and return
+          statements pause before returning.
         </p>
         <p>
-          Select a variable to inspect it. Choose the diagram type above the canvas for custom graph
-          representations. Tree nodes use <code>left</code> and <code>right</code> or{' '}
-          <code>children</code>. List nodes use <code>next</code>. Use a map of lists for an adjacency
-          list.
+          The diagram follows your program. Click a variable to inspect it for one step. Each numbered
+          button jumps to a loop iteration. The last false condition ends a loop without adding an
+          iteration.
         </p>
         <div className="shortcut">
           <span>Run</span>
@@ -143,38 +143,45 @@ function Help({ close }) {
   )
 }
 
-function Workspace({ example, choose, fontSize, resize, help }) {
+function Workspace({ fontSize, resize, help }) {
   const [draft, setDraft] = useState(() =>
-    read(example.id, { source: example.source, input: example.input }),
+    read('program', read(read('example', 'stack'), { source: starter.source, input: starter.input })),
   )
   const { source, input } = draft
-  const baseline = samples[example.id]
+  const baseline = starter
   const original = baseline?.source === source && baseline?.input === input
   const [trace, setTrace] = useState(original ? baseline : null)
-  const [index, setIndex] = useState(original ? (example.preview ?? 1) - 1 : 0)
+  const [index, setIndex] = useState(original ? 7 : 0)
   const [busy, setBusy] = useState('')
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
   const [selected, setSelected] = useState('')
-  const [view, setView] = useState('')
   const [panel, setPanel] = useState('vars')
-  const [tab, setTab] = useState('output')
   const [expanded, setExpanded] = useState('')
   const [revision, setRevision] = useState(0)
   const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const outputEl = useRef()
+  const inputEl = useRef()
+  const hint = useMemo(() => inputHint(source), [source])
+  const visits = useMemo(() => timeline(trace?.frames ?? []), [trace])
+  const follow = useMemo(() => {
+    const order = []
+    trace?.frames?.forEach((f, i) => order.push(pick(f, null, trace.frames[i - 1], order[i - 1]?.name)))
+    return order
+  }, [trace])
   const frames = trace?.frames ?? []
   const count = frames.length,
     last = count - 1
   const frame = frames[index],
     prior = frames[index - 1]
-  const variable = pick(frame, selected)
-  const options = variable ? modes(frame, variable) : []
-  const mode = options.includes(view) ? view : options[0]
+  const variable = frame?.vars.find((v) => v.name === selected) || follow[index]
+  const mode = variable ? diagramKind(frame, variable) : null
   const type = obj(frame, variable?.value)
-  const output = trace?.output?.slice(0, index === last ? undefined : frame?.outputLength) ?? ''
-  const error = trace?.error
+  const output = trace?.output ?? ''
+  const from = prior?.outputLength ?? 0,
+    to = frame?.outputLength ?? 0
+  const error = inputError(trace?.error, hint, input)
   const problemLine = Number(error?.match(/\.java:(\d+)/)?.[1])
   const file =
     (source.match(/\bpublic\s+(?:(?:final|abstract)\s+)?class\s+(\w+)/)?.[1] || 'Main') + '.java'
@@ -186,16 +193,14 @@ function Workspace({ example, choose, fontSize, resize, help }) {
     setTrace(null)
     setIndex(0)
     setConfirming(false)
-    save(example.id, next)
+    save('program', next)
   }
   function restore() {
-    update({ source: example.source, input: example.input })
+    update({ source: starter.source, input: starter.input })
     setRevision((x) => x + 1)
     setTrace(baseline)
-    setIndex((example.preview ?? 1) - 1)
+    setIndex(7)
     setSelected('')
-    setView('')
-    setTab('output')
     setPanel('vars')
   }
   function jump(i) {
@@ -210,18 +215,21 @@ function Workspace({ example, choose, fontSize, resize, help }) {
   async function execute(mode) {
     if (busy) return
     setPlaying(false)
-    setTab('output')
     setConfirming(false)
+    setExpanded('')
+    setSelected('')
+    if (mode === 'debug' && count && !error) {
+      setIndex(0)
+      return
+    }
     setBusy('Starting')
     setTrace(null)
     setIndex(0)
-    setSelected('')
-    setView('')
-    setExpanded('')
     try {
       const result = await run(source, input, setBusy, mode)
       setIndex(mode === 'debug' ? 0 : Math.max(0, result.frames.length - 1))
       setTrace(result)
+      if (inputError(result.error, hint, input) !== result.error) inputEl.current?.focus()
     } catch (e) {
       setTrace({ frames: [], output: '', error: e.message || 'Could not run Java in this browser.' })
     } finally {
@@ -239,8 +247,16 @@ function Workspace({ example, choose, fontSize, resize, help }) {
     return () => clearTimeout(timer)
   }, [playing, index, last, rate])
   useEffect(() => {
-    if (outputEl.current) outputEl.current.scrollTop = outputEl.current.scrollHeight
-  }, [output, tab, error])
+    setSelected('')
+    const box = outputEl.current
+    if (!box) return
+    const mark = box.querySelector('mark')
+    box.scrollTop = error
+      ? box.scrollHeight
+      : mark
+        ? Math.max(0, mark.offsetTop - box.clientHeight / 2)
+        : 0
+  }, [index, output, error])
   useEffect(() => {
     function key(e) {
       if (document.querySelector('dialog[open]')) return
@@ -283,7 +299,6 @@ function Workspace({ example, choose, fontSize, resize, help }) {
   }
   function focus(name) {
     setSelected(name)
-    setView('')
   }
   const reset = expanded === 'visual'
   const active = trace?.frames?.length > 0 && !busy
@@ -295,20 +310,7 @@ function Workspace({ example, choose, fontSize, resize, help }) {
           Stepwise
         </div>
         <span className="divide" />
-        <Select
-          label="Examples"
-          icon={<BookOpen />}
-          value={example.id}
-          disabled={!!busy}
-          onChange={choose}
-          className="examples"
-        >
-          {examples.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.title}
-            </option>
-          ))}
-        </Select>
+        <span className="language">Java</span>
         <div className="spacer" />
         <Tool
           title="Help & shortcuts"
@@ -368,7 +370,7 @@ function Workspace({ example, choose, fontSize, resize, help }) {
                 </Tool>
                 <span className="divide" />
                 <Tool
-                  title="Restore example"
+                  title="Restore starter program"
                   disabled={original || !!busy}
                   onClick={() => setConfirming(true)}
                 >
@@ -389,40 +391,42 @@ function Workspace({ example, choose, fontSize, resize, help }) {
             onJump={goToLine}
             fontSize={fontSize}
           />
-          <div className="bar tabs consoleBar">
-            <button aria-pressed={tab === 'output'} onClick={() => setTab('output')}>
+          <div className={'consoleGrid' + (hint ? ' withInput' : '')}>
+            <div className="bar consoleBar">
               <Terminal />
-              Output
-            </button>
-            <button
-              aria-pressed={tab === 'input'}
-              title="Standard input for System.in"
-              onClick={() => setTab('input')}
-            >
-              Stdin{input && <i className="dot" />}
-            </button>
-            <div className="spacer" />
-            {trace && !error && tab === 'output' && (
-              <span className="status">
-                <i className="dot" />
-                {count && index !== last ? (playing ? 'Playing' : 'Paused') : 'Finished'}
-              </span>
-            )}
-            {tab === 'output' && (
+              <strong>Output</strong>
+              <div className="spacer" />
+              {trace && !error && (
+                <span className="status">
+                  <i className="dot" />
+                  Complete
+                </span>
+              )}
               <Tool title="Copy output" onClick={copy} disabled={!output && !error}>
                 {copied ? <Check /> : <Copy />}
               </Tool>
+            </div>
+            {hint && (
+              <>
+                <label htmlFor="stdin" className="bar inputLabel">
+                  <strong>Input</strong>
+                  <small>{hint.label}</small>
+                </label>
+                <textarea
+                  id="stdin"
+                  ref={inputEl}
+                  value={input}
+                  aria-label="Standard input"
+                  placeholder={
+                    hint.count && hint.count <= 12
+                      ? 'e.g. ' + Array.from({ length: hint.count }, (_, i) => i + 1).join(' ')
+                      : 'Enter values here'
+                  }
+                  readOnly={!!busy}
+                  onChange={(e) => update({ input: e.target.value })}
+                />
+              </>
             )}
-          </div>
-          {tab === 'input' ? (
-            <textarea
-              value={input}
-              aria-label="Standard input"
-              placeholder="Input for System.in, one line at a time…"
-              readOnly={!!busy}
-              onChange={(e) => update({ input: e.target.value })}
-            />
-          ) : (
             <div ref={outputEl} className="output">
               {busy ? (
                 <div className="pending">
@@ -432,11 +436,25 @@ function Workspace({ example, choose, fontSize, resize, help }) {
               ) : (
                 <>
                   {output ? (
-                    <pre>{output}</pre>
+                    <pre>
+                      {to > from && from < output.length ? (
+                        <>
+                          {output.slice(0, from)}
+                          <mark>{output.slice(from, to)}</mark>
+                          {output.slice(to)}
+                        </>
+                      ) : (
+                        output
+                      )}
+                    </pre>
                   ) : (
                     !error && (
                       <span className="muted">
-                        {trace ? 'No output yet.' : 'Run the program to see its output.'}
+                        {trace
+                          ? 'Program finished without printing anything.'
+                          : hint && !input.trim()
+                            ? 'Enter input and press Run.'
+                            : 'Run the program to see its output.'}
                       </span>
                     )
                   )}
@@ -449,7 +467,7 @@ function Workspace({ example, choose, fontSize, resize, help }) {
                 </>
               )}
             </div>
-          )}
+          </div>
         </section>
         <section className="rightPanel">
           <div className="bar vizBar">
@@ -457,22 +475,9 @@ function Workspace({ example, choose, fontSize, resize, help }) {
             <strong>Visualizer</strong>
             <div className="spacer" />
             {variable && (
-              <Select label="Inspect variable" icon={<Braces />} value={variable.name} onChange={focus}>
-                {frame.vars.map((v) => (
-                  <option key={v.name} value={v.name}>
-                    {v.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {variable && options.length > 1 && (
-              <Select label="Diagram type" value={mode} onChange={setView}>
-                {options.map((m) => (
-                  <option key={m} value={m}>
-                    {names[m]}
-                  </option>
-                ))}
-              </Select>
+              <span className="detected">
+                {variable.name} <small>· {names[mode]}</small>
+              </span>
             )}
             <Tool
               title={reset ? 'Restore editor' : 'Expand visualizer'}
@@ -493,6 +498,7 @@ function Workspace({ example, choose, fontSize, resize, help }) {
               </div>
             )}
             <Diagram frame={frame} prior={prior} v={variable} mode={mode} />
+            <Loops timeline={visits} index={index} jump={jump} limited={trace?.limited} />
             <div className="explain" aria-live="polite">
               {frame ? (
                 <>
@@ -621,19 +627,11 @@ function Workspace({ example, choose, fontSize, resize, help }) {
   )
 }
 function App() {
-  const [id, setId] = useState(() => read('example', 'stack'))
   const [help, setHelp] = useState(false)
   const [font, setFont] = useState(() => read('size', 15))
-  const example = examples.find((e) => e.id === id) || examples[0]
   return (
     <>
       <Workspace
-        key={example.id}
-        example={example}
-        choose={(v) => {
-          save('example', v)
-          setId(v)
-        }}
         fontSize={font}
         resize={(d) => {
           save('size', font + d)

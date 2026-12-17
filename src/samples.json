@@ -6,6 +6,9 @@
     "frames": [
       {
         "line": 5,
+        "code": "Stack<Integer> stack = new Stack<>();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -29,6 +32,9 @@
       },
       {
         "line": 6,
+        "code": "stack.push(10);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -54,6 +60,9 @@
       },
       {
         "line": 7,
+        "code": "stack.push(20);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -80,6 +89,9 @@
       },
       {
         "line": 8,
+        "code": "stack.push(30);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -107,6 +119,9 @@
       },
       {
         "line": 10,
+        "code": "int top = stack.peek();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -139,6 +154,9 @@
       },
       {
         "line": 11,
+        "code": "System.out.println(\"Top: \" + top);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -171,6 +189,9 @@
       },
       {
         "line": 13,
+        "code": "int removed = stack.pop();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -207,6 +228,9 @@
       },
       {
         "line": 14,
+        "code": "System.out.println(\"Popped: \" + removed);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -243,6 +267,9 @@
       },
       {
         "line": 15,
+        "code": "System.out.println(stack);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -287,6 +314,9 @@
     "frames": [
       {
         "line": 3,
+        "code": "int[] nums = {4, 7, 2, 9, 5};",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -316,6 +346,9 @@
       },
       {
         "line": 4,
+        "code": "int sum = 0;",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -350,6 +383,11 @@
       },
       {
         "line": 6,
+        "code": "i < nums.length",
+        "scope": [
+          133
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -389,6 +427,11 @@
       },
       {
         "line": 7,
+        "code": "sum += nums[i];",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -428,6 +471,11 @@
       },
       {
         "line": 8,
+        "code": "System.out.println(sum);",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -467,6 +515,11 @@
       },
       {
         "line": 6,
+        "code": "i < nums.length",
+        "scope": [
+          133
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -506,6 +559,11 @@
       },
       {
         "line": 7,
+        "code": "sum += nums[i];",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -545,6 +603,11 @@
       },
       {
         "line": 8,
+        "code": "System.out.println(sum);",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -584,6 +647,11 @@
       },
       {
         "line": 6,
+        "code": "i < nums.length",
+        "scope": [
+          133
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -623,6 +691,11 @@
       },
       {
         "line": 7,
+        "code": "sum += nums[i];",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -662,6 +735,11 @@
       },
       {
         "line": 8,
+        "code": "System.out.println(sum);",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -701,6 +779,11 @@
       },
       {
         "line": 6,
+        "code": "i < nums.length",
+        "scope": [
+          133
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -740,6 +823,11 @@
       },
       {
         "line": 7,
+        "code": "sum += nums[i];",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -779,6 +867,11 @@
       },
       {
         "line": 8,
+        "code": "System.out.println(sum);",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -818,6 +911,11 @@
       },
       {
         "line": 6,
+        "code": "i < nums.length",
+        "scope": [
+          133
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -857,6 +955,11 @@
       },
       {
         "line": 7,
+        "code": "sum += nums[i];",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -896,6 +999,11 @@
       },
       {
         "line": 8,
+        "code": "System.out.println(sum);",
+        "scope": [
+          133
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -935,6 +1043,11 @@
       },
       {
         "line": 6,
+        "code": "i < nums.length",
+        "scope": [
+          133
+        ],
+        "phase": "test",
         "action": "false",
         "calls": [
           "main"
@@ -981,7 +1094,88 @@
     "output": "6\n7\n",
     "frames": [
       {
+        "line": 5,
+        "code": "Node(int val) { this.val = val; }",
+        "scope": [],
+        "phase": "",
+        "action": "call",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "8"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "0",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "code": "this.val = val;",
+        "scope": [],
+        "phase": "",
+        "action": "execute",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "8"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
         "line": 9,
+        "code": "Node root = new Node(8);",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -1011,7 +1205,88 @@
         "outputLength": 0
       },
       {
+        "line": 5,
+        "code": "Node(int val) { this.val = val; }",
+        "scope": [],
+        "phase": "",
+        "action": "call",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "0",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "code": "this.val = val;",
+        "scope": [],
+        "phase": "",
+        "action": "execute",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
         "line": 10,
+        "code": "root.left = new Node(3);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1054,7 +1329,88 @@
         "outputLength": 0
       },
       {
+        "line": 5,
+        "code": "Node(int val) { this.val = val; }",
+        "scope": [],
+        "phase": "",
+        "action": "call",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "10"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "0",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "code": "this.val = val;",
+        "scope": [],
+        "phase": "",
+        "action": "execute",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "10"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
         "line": 11,
+        "code": "root.right = new Node(10);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1110,7 +1466,88 @@
         "outputLength": 0
       },
       {
+        "line": 5,
+        "code": "Node(int val) { this.val = val; }",
+        "scope": [],
+        "phase": "",
+        "action": "call",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "0",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "code": "this.val = val;",
+        "scope": [],
+        "phase": "",
+        "action": "execute",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "1",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
         "line": 12,
+        "code": "root.left.left = new Node(1);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1179,7 +1616,88 @@
         "outputLength": 0
       },
       {
+        "line": 5,
+        "code": "Node(int val) { this.val = val; }",
+        "scope": [],
+        "phase": "",
+        "action": "call",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "6"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "0",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "code": "this.val = val;",
+        "scope": [],
+        "phase": "",
+        "action": "execute",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "6"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "6",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
         "line": 13,
+        "code": "root.left.right = new Node(6);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1261,7 +1779,88 @@
         "outputLength": 0
       },
       {
+        "line": 5,
+        "code": "Node(int val) { this.val = val; }",
+        "scope": [],
+        "phase": "",
+        "action": "call",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "14"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "0",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "code": "this.val = val;",
+        "scope": [],
+        "phase": "",
+        "action": "execute",
+        "calls": [
+          "main",
+          "Node"
+        ],
+        "vars": [
+          {
+            "name": "this",
+            "type": "Node",
+            "value": 0
+          },
+          {
+            "name": "val",
+            "type": "int",
+            "value": "14"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "14",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
         "line": 14,
+        "code": "root.right.right = new Node(14);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1357,6 +1956,9 @@
       },
       {
         "line": 16,
+        "code": "System.out.println(root.left.right.val);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1452,6 +2054,9 @@
       },
       {
         "line": 17,
+        "code": "root.left.right.val = 7;",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1547,6 +2152,9 @@
       },
       {
         "line": 18,
+        "code": "System.out.println(root.left.right.val);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1650,6 +2258,9 @@
     "frames": [
       {
         "line": 5,
+        "code": "Map<String, List<String>> graph = new LinkedHashMap<>();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -1673,6 +2284,9 @@
       },
       {
         "line": 6,
+        "code": "graph.put(\"A\", List.of(\"B\", \"C\"));",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1708,6 +2322,9 @@
       },
       {
         "line": 7,
+        "code": "graph.put(\"B\", List.of(\"D\"));",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1753,6 +2370,9 @@
       },
       {
         "line": 8,
+        "code": "graph.put(\"C\", List.of(\"D\", \"E\"));",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1809,6 +2429,9 @@
       },
       {
         "line": 9,
+        "code": "graph.put(\"D\", List.of(\"E\"));",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1875,6 +2498,9 @@
       },
       {
         "line": 10,
+        "code": "graph.put(\"E\", List.of());",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -1949,6 +2575,9 @@
       },
       {
         "line": 12,
+        "code": "System.out.println(graph.get(\"A\"));",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2023,6 +2652,9 @@
       },
       {
         "line": 13,
+        "code": "graph.put(\"E\", List.of(\"A\"));",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2099,6 +2731,9 @@
       },
       {
         "line": 14,
+        "code": "System.out.println(graph);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2183,6 +2818,9 @@
     "frames": [
       {
         "line": 5,
+        "code": "LinkedList<Integer> list = new LinkedList<>();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -2206,6 +2844,9 @@
       },
       {
         "line": 6,
+        "code": "list.add(12);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2231,6 +2872,9 @@
       },
       {
         "line": 7,
+        "code": "list.add(24);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2257,6 +2901,9 @@
       },
       {
         "line": 8,
+        "code": "list.addFirst(6);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2284,6 +2931,9 @@
       },
       {
         "line": 9,
+        "code": "list.addLast(36);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2312,6 +2962,9 @@
       },
       {
         "line": 11,
+        "code": "System.out.println(list);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2340,6 +2993,9 @@
       },
       {
         "line": 12,
+        "code": "int first = list.removeFirst();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -2372,6 +3028,9 @@
       },
       {
         "line": 13,
+        "code": "System.out.println(first);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2404,6 +3063,9 @@
       },
       {
         "line": 14,
+        "code": "System.out.println(list);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2444,6 +3106,9 @@
     "frames": [
       {
         "line": 5,
+        "code": "Queue<Integer> queue = new ArrayDeque<>();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -2467,6 +3132,9 @@
       },
       {
         "line": 6,
+        "code": "queue.offer(5);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2492,6 +3160,9 @@
       },
       {
         "line": 7,
+        "code": "queue.offer(10);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2518,6 +3189,9 @@
       },
       {
         "line": 8,
+        "code": "queue.offer(15);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2545,6 +3219,9 @@
       },
       {
         "line": 10,
+        "code": "System.out.println(queue.peek());",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2572,6 +3249,9 @@
       },
       {
         "line": 11,
+        "code": "int item = queue.poll();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -2603,6 +3283,9 @@
       },
       {
         "line": 12,
+        "code": "System.out.println(item);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2634,6 +3317,9 @@
       },
       {
         "line": 13,
+        "code": "System.out.println(queue);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2673,6 +3359,9 @@
     "frames": [
       {
         "line": 3,
+        "code": "int[][] grid = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -2730,6 +3419,11 @@
       },
       {
         "line": 4,
+        "code": "row < grid.length",
+        "scope": [
+          131
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -2792,6 +3486,11 @@
       },
       {
         "line": 5,
+        "code": "grid[row][row] *= 10;",
+        "scope": [
+          131
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2854,6 +3553,11 @@
       },
       {
         "line": 6,
+        "code": "System.out.println(grid[row][row]);",
+        "scope": [
+          131
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -2916,6 +3620,11 @@
       },
       {
         "line": 4,
+        "code": "row < grid.length",
+        "scope": [
+          131
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -2978,6 +3687,11 @@
       },
       {
         "line": 5,
+        "code": "grid[row][row] *= 10;",
+        "scope": [
+          131
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3040,6 +3754,11 @@
       },
       {
         "line": 6,
+        "code": "System.out.println(grid[row][row]);",
+        "scope": [
+          131
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3102,6 +3821,11 @@
       },
       {
         "line": 4,
+        "code": "row < grid.length",
+        "scope": [
+          131
+        ],
+        "phase": "test",
         "action": "true",
         "calls": [
           "main"
@@ -3164,6 +3888,11 @@
       },
       {
         "line": 5,
+        "code": "grid[row][row] *= 10;",
+        "scope": [
+          131
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3226,6 +3955,11 @@
       },
       {
         "line": 6,
+        "code": "System.out.println(grid[row][row]);",
+        "scope": [
+          131
+        ],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3288,6 +4022,11 @@
       },
       {
         "line": 4,
+        "code": "row < grid.length",
+        "scope": [
+          131
+        ],
+        "phase": "test",
         "action": "false",
         "calls": [
           "main"
@@ -3358,6 +4097,9 @@
     "frames": [
       {
         "line": 5,
+        "code": "Map<String, Integer> scores = new LinkedHashMap<>();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -3381,6 +4123,9 @@
       },
       {
         "line": 6,
+        "code": "scores.put(\"Ada\", 8);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3407,6 +4152,9 @@
       },
       {
         "line": 7,
+        "code": "scores.put(\"Sam\", 6);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3435,6 +4183,9 @@
       },
       {
         "line": 8,
+        "code": "scores.put(\"Kim\", 9);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3465,6 +4216,9 @@
       },
       {
         "line": 10,
+        "code": "Set<String> players = new LinkedHashSet<>(scores.keySet());",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -3510,6 +4264,9 @@
       },
       {
         "line": 11,
+        "code": "System.out.println(players);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3555,6 +4312,9 @@
       },
       {
         "line": 12,
+        "code": "scores.put(\"Sam\", 10);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3600,6 +4360,9 @@
       },
       {
         "line": 13,
+        "code": "System.out.println(scores);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3653,6 +4416,9 @@
     "frames": [
       {
         "line": 5,
+        "code": "Scanner in = new Scanner(System.in);",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -3676,6 +4442,9 @@
       },
       {
         "line": 6,
+        "code": "String name = in.nextLine();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -3704,6 +4473,9 @@
       },
       {
         "line": 7,
+        "code": "int age = in.nextInt();",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -3737,6 +4509,9 @@
       },
       {
         "line": 8,
+        "code": "boolean adult = age >= 18;",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -3775,6 +4550,9 @@
       },
       {
         "line": 9,
+        "code": "System.out.println(name + \" is \" + age);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3813,6 +4591,9 @@
       },
       {
         "line": 10,
+        "code": "(adult)",
+        "scope": [],
+        "phase": "",
         "action": "true",
         "calls": [
           "main"
@@ -3851,6 +4632,9 @@
       },
       {
         "line": 11,
+        "code": "System.out.println(\"Adult\");",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -3897,6 +4681,9 @@
     "frames": [
       {
         "line": 2,
+        "code": "static int factorial(int n) {\n        if (n <= 1) return 1;\n        int smaller = factorial(n - 1);\n        return n * smaller;\n    }",
+        "scope": [],
+        "phase": "",
         "action": "call",
         "calls": [
           "main",
@@ -3914,6 +4701,9 @@
       },
       {
         "line": 3,
+        "code": "(n <= 1)",
+        "scope": [],
+        "phase": "",
         "action": "false",
         "calls": [
           "main",
@@ -3931,6 +4721,9 @@
       },
       {
         "line": 2,
+        "code": "static int factorial(int n) {\n        if (n <= 1) return 1;\n        int smaller = factorial(n - 1);\n        return n * smaller;\n    }",
+        "scope": [],
+        "phase": "",
         "action": "call",
         "calls": [
           "main",
@@ -3949,6 +4742,9 @@
       },
       {
         "line": 3,
+        "code": "(n <= 1)",
+        "scope": [],
+        "phase": "",
         "action": "false",
         "calls": [
           "main",
@@ -3967,6 +4763,9 @@
       },
       {
         "line": 2,
+        "code": "static int factorial(int n) {\n        if (n <= 1) return 1;\n        int smaller = factorial(n - 1);\n        return n * smaller;\n    }",
+        "scope": [],
+        "phase": "",
         "action": "call",
         "calls": [
           "main",
@@ -3986,6 +4785,9 @@
       },
       {
         "line": 3,
+        "code": "(n <= 1)",
+        "scope": [],
+        "phase": "",
         "action": "false",
         "calls": [
           "main",
@@ -4005,6 +4807,9 @@
       },
       {
         "line": 2,
+        "code": "static int factorial(int n) {\n        if (n <= 1) return 1;\n        int smaller = factorial(n - 1);\n        return n * smaller;\n    }",
+        "scope": [],
+        "phase": "",
         "action": "call",
         "calls": [
           "main",
@@ -4025,6 +4830,9 @@
       },
       {
         "line": 3,
+        "code": "(n <= 1)",
+        "scope": [],
+        "phase": "",
         "action": "false",
         "calls": [
           "main",
@@ -4045,6 +4853,9 @@
       },
       {
         "line": 2,
+        "code": "static int factorial(int n) {\n        if (n <= 1) return 1;\n        int smaller = factorial(n - 1);\n        return n * smaller;\n    }",
+        "scope": [],
+        "phase": "",
         "action": "call",
         "calls": [
           "main",
@@ -4066,6 +4877,9 @@
       },
       {
         "line": 3,
+        "code": "(n <= 1)",
+        "scope": [],
+        "phase": "",
         "action": "true",
         "calls": [
           "main",
@@ -4087,6 +4901,9 @@
       },
       {
         "line": 3,
+        "code": "return 1;",
+        "scope": [],
+        "phase": "",
         "action": "return",
         "calls": [
           "main",
@@ -4108,6 +4925,9 @@
       },
       {
         "line": 4,
+        "code": "int smaller = factorial(n - 1);",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main",
@@ -4133,6 +4953,9 @@
       },
       {
         "line": 5,
+        "code": "return n * smaller;",
+        "scope": [],
+        "phase": "",
         "action": "return",
         "calls": [
           "main",
@@ -4158,6 +4981,9 @@
       },
       {
         "line": 4,
+        "code": "int smaller = factorial(n - 1);",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main",
@@ -4182,6 +5008,9 @@
       },
       {
         "line": 5,
+        "code": "return n * smaller;",
+        "scope": [],
+        "phase": "",
         "action": "return",
         "calls": [
           "main",
@@ -4206,6 +5035,9 @@
       },
       {
         "line": 4,
+        "code": "int smaller = factorial(n - 1);",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main",
@@ -4229,6 +5061,9 @@
       },
       {
         "line": 5,
+        "code": "return n * smaller;",
+        "scope": [],
+        "phase": "",
         "action": "return",
         "calls": [
           "main",
@@ -4252,6 +5087,9 @@
       },
       {
         "line": 4,
+        "code": "int smaller = factorial(n - 1);",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main",
@@ -4274,6 +5112,9 @@
       },
       {
         "line": 5,
+        "code": "return n * smaller;",
+        "scope": [],
+        "phase": "",
         "action": "return",
         "calls": [
           "main",
@@ -4296,6 +5137,9 @@
       },
       {
         "line": 9,
+        "code": "int answer = factorial(5);",
+        "scope": [],
+        "phase": "",
         "action": "declare",
         "calls": [
           "main"
@@ -4312,6 +5156,9 @@
       },
       {
         "line": 10,
+        "code": "System.out.println(answer);",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"
@@ -4336,6 +5183,9 @@
     "frames": [
       {
         "line": 3,
+        "code": "System.out.println(\"Hello, Java!\");",
+        "scope": [],
+        "phase": "",
         "action": "execute",
         "calls": [
           "main"

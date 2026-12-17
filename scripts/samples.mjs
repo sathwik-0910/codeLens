@@ -2,6 +2,9 @@ import { chromium } from 'playwright-core'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { instrument, decode } from '../src/debug/instrument.js'
 import { examples } from '../src/examples.js'
+import { programs } from '../tests/coverage.js'
+import { timeline } from '../src/debug/timeline.js'
+import { pick, diagramKind } from '../src/debug/model.js'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 
@@ -18,8 +21,38 @@ try {
   })
   const java = readFileSync('src/debug/Recorder.java', 'utf8')
   const results = {}
+  for (const { title, source, input, output, passes, views } of programs) {
+    const { debug, mainClass, sites } = instrument(source, java, '@@T@@')
+    const result = await page.evaluate(
+      ({ debug, input, mainClass }) => rt.run(debug, { input, mainClass }),
+      { debug, input, mainClass },
+    )
+    assert.ok(result.ok, title + ' ' + result.error)
+    const data = decode(result.stdout, '@@T@@', sites)
+    assert.equal(data.output.trim(), output, title)
+    assert.ok(data.frames.length, title + ' no trace')
+    if (passes)
+      assert.deepEqual(
+        timeline(data.frames).groups.map((g) => g.starts.length),
+        passes,
+        title,
+      )
+    if (views) {
+      let previous
+      assert.deepEqual(
+        data.frames.map((frame, i) => {
+          const v = pick(frame, null, data.frames[i - 1], previous)
+          previous = v.name
+          return diagramKind(frame, v)
+        }),
+        views,
+        title,
+      )
+    }
+    console.log('Verified', title)
+  }
   for (const { id, source, input } of examples) {
-    const { mainClass, debug, plain } = instrument(source, java, '@@T@@')
+    const { mainClass, debug, plain, sites } = instrument(source, java, '@@T@@')
     const run = (source) =>
       page.evaluate(({ source, input, mainClass }) => rt.run(source, { input, mainClass }), {
         source,
@@ -28,7 +61,7 @@ try {
       })
     const result = await run(debug)
     assert.ok(result.ok, id + ' ' + result.error)
-    const data = decode(result.stdout, '@@T@@')
+    const data = decode(result.stdout, '@@T@@', sites)
     const normal = await run(plain)
     assert.ok(normal.ok, normal.error)
     assert.equal(data.output, normal.stdout, id + ' altered output')

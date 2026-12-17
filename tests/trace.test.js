@@ -3,8 +3,41 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { examples } from '../src/examples.js'
 import { instrument, decode } from '../src/debug/instrument.js'
-import { pick, modes, network, chain, label, summary } from '../src/debug/model.js'
+import { timeline, inputHint, inputError } from '../src/debug/timeline.js'
+import { pick, diagramKind, network, chain, label, summary } from '../src/debug/model.js'
 const samples = JSON.parse(readFileSync('src/samples.json', 'utf8'))
+
+test('scanner hint recognizes a fixed count and ignores strings or comments', () => {
+  assert.equal(inputHint('// System.in\nSystem.out.print("System.in");'), null)
+  const code =
+    'int []a=new int[5]; Scanner in=new Scanner(System.in); for(int pos=0;pos<a.length;pos++){a[pos]=in.nextInt();}'
+  const hint = inputHint(code)
+  assert.equal(hint.count, 5)
+  assert.match(inputError('No token available', hint, '1 2'), /5 integers.*2 provided/)
+  assert.equal(inputError('syntax error', hint, ''), 'syntax error')
+})
+test('separate loop entries from the last failed condition', () => {
+  const { groups, byStep } = timeline(samples.array.frames)
+  assert.equal(groups.length, 1)
+  assert.deepEqual(groups[0].starts, [2, 5, 8, 11, 14])
+  assert.equal(byStep[7].iteration, 2)
+  assert.equal(byStep[17].exit, true)
+  assert.equal(byStep[17].iteration, 5)
+})
+test('two loops on one line get independent counts', () => {
+  const step = (id, action) => ({ scope: [id], phase: 'test', line: 6, action, calls: ['main'] })
+  const data = timeline([
+    step(2, 'true'),
+    step(2, 'false'),
+    step(9, 'true'),
+    step(9, 'true'),
+    step(9, 'false'),
+  ])
+  assert.deepEqual(
+    data.groups.map((g) => g.starts.length),
+    [1, 2],
+  )
+})
 
 test('each saved lesson matches its current source and input', () => {
   for (const { source, input, id, preview } of examples) {
@@ -40,7 +73,7 @@ test('arrays, collections, linked lists and reading variables', () => {
     variables: 'value',
   })) {
     const f = samples[key].frames.at(-1)
-    assert.equal(modes(f, pick(f))[0], mode)
+    assert.equal(diagramKind(f, pick(f)), mode)
   }
   assert.equal(samples.array.frames.at(-1).vars.find((v) => v.name === 'sum').value, '27')
   assert.equal(samples.variables.output, 'Alex is 21\nAdult\n')

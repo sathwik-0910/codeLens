@@ -12,7 +12,7 @@ export async function run(source, input, onStatus, mode = 'debug') {
   if (source.length > 50000 || input.length > 50000)
     throw new Error('Limit code and input to 50,000 characters each.')
   const token = '@@stepwise' + crypto.randomUUID() + '@@'
-  const { debug, plain, mainClass } = instrument(source, recorder, token)
+  const { debug, plain, mainClass, sites } = instrument(source, recorder, token)
   if (!window.JavaWasm) throw new Error('Java did not load. Reload the page to retry.')
   const controller = new AbortController()
   const signal = controller.signal
@@ -49,7 +49,7 @@ export async function run(source, input, onStatus, mode = 'debug') {
       warning = 'This program ran without a trace. Some Java syntax cannot be instrumented.'
     }
     if (signal.aborted) return
-    let { output, frames, limited } = decode(result.stdout, token)
+    let { output, frames, limited } = decode(result.stdout, token, sites)
     if (limited)
       warning = 'Trace limit reached. The console still shows the final output at the last step.'
     if (!result.ok) warning = ''

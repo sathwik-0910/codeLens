@@ -1100,3 +1100,215 @@ a {
     animation: none;
   }
 }
+.language {
+  font-size: 14px;
+  color: var(--sub);
+}
+.detected {
+  max-width: 58%;
+  font: 13px var(--mono);
+  color: var(--mint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detected small {
+  font:
+    12px 'Inter Variable',
+    sans-serif;
+  color: var(--sub);
+}
+.consoleGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 44px minmax(0, 1fr);
+  grid-row: 3 / 5;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--rule);
+}
+.consoleGrid.withInput {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.consoleGrid .consoleBar,
+.consoleGrid .output {
+  grid-column: 1;
+  order: 0;
+}
+.consoleGrid .inputLabel,
+.consoleGrid textarea {
+  grid-column: 2;
+  order: 0;
+  border-left: 1px solid var(--rule);
+}
+.consoleGrid .consoleBar,
+.consoleGrid .inputLabel {
+  grid-row: 1;
+  margin: 0;
+}
+.consoleGrid .output,
+.consoleGrid textarea {
+  grid-row: 2;
+  position: relative;
+  padding: 10px 16px;
+  height: auto;
+  border-radius: 0;
+  line-height: 1.55;
+}
+.consoleGrid textarea {
+  color: #cce0d4;
+  background: #161b1c;
+}
+.consoleGrid textarea::placeholder {
+  color: #8e9b9c;
+  opacity: 1;
+}
+.consoleGrid mark {
+  background: #284036;
+  color: #c2e4d3;
+  border-radius: 3px;
+}
+.inputLabel small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.loops,
+.passes,
+.iterLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.loops {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 17px;
+  color: var(--sub);
+  background: #15181b;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  gap: 15px;
+}
+.passes,
+.summary {
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.loops button {
+  min-width: 28px;
+  height: 27px;
+  padding: 0 6px;
+  flex-shrink: 0;
+  font-size: 12px;
+  border-radius: 5px;
+  color: #b6c0c4;
+  font-variant-numeric: tabular-nums;
+}
+.loops .group {
+  padding: 0 10px;
+  gap: 9px;
+}
+.loops .group span,
+.iterLabel {
+  color: var(--mint);
+  white-space: nowrap;
+}
+.loops button[aria-current='step'] {
+  color: #b3dec6;
+  background: #24392f;
+  border-color: #68977f;
+}
+.iterLabel svg,
+.loops svg {
+  height: 14px !important;
+  width: 14px !important;
+}
+.role {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.message {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-height: 52px;
+  overflow-y: auto;
+  line-height: 1.45;
+}
+.topbar .debug {
+  margin-left: 0;
+}
+@media (max-width: 780px) {
+  .consoleGrid {
+    flex: none;
+    height: 168px;
+    border: 1px solid var(--rule);
+    border-radius: 0 0 9px 9px;
+    grid-template-rows: 40px minmax(0, 1fr);
+  }
+  .consoleGrid .output,
+  .consoleGrid textarea {
+    padding: 9px 10px;
+    border-top: 0;
+    font-size: 13px;
+  }
+  .consoleGrid .bar {
+    height: 40px;
+    border-top: 0;
+    border-left: 0;
+  }
+  .inputLabel {
+    gap: 5px;
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  .inputLabel small {
+    font-size: 11px;
+  }
+  .stage {
+    height: clamp(265px, 40dvh, 445px);
+  }
+  .language {
+    display: none;
+  }
+  .consoleGrid .status {
+    display: none;
+  }
+  .loops {
+    padding: 6px 10px;
+    gap: 9px;
+  }
+  .loops .group {
+    padding: 0 7px;
+    gap: 6px;
+  }
+  .passes {
+    gap: 4px;
+  }
+}
+@media (max-width: 420px) {
+  .loops svg {
+    display: none;
+  }
+  .brand {
+    display: flex;
+    font-size: 16px;
+    gap: 6px;
+  }
+  .inputLabel small {
+    max-width: 100%;
+  }
+  .consoleGrid.withInput {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 360px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
