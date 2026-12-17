@@ -1,0 +1,9 @@
+node_modules/
+dist/
+public/java/
+.vercel/
+.env*
+*.log
+*.local
+test-results/
+.DS_Store

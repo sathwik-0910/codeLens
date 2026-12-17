@@ -1,0 +1,72 @@
+import recorder from './Recorder.java?raw'
+import { instrument, decode } from './instrument.js'
+
+let runtime
+let cancelPending
+
+export function stop() {
+  cancelPending?.()
+}
+export async function run(source, input, onStatus, mode = 'debug') {
+  if (!source.trim()) throw new Error('Enter a Java program first.')
+  if (source.length > 50000 || input.length > 50000)
+    throw new Error('Limit code and input to 50,000 characters each.')
+  const token = '@@stepwise' + crypto.randomUUID() + '@@'
+  const { debug, plain, mainClass } = instrument(source, recorder, token)
+  if (!window.JavaWasm) throw new Error('Java did not load. Reload the page to retry.')
+  const controller = new AbortController()
+  const signal = controller.signal
+  cancelPending = () => controller.abort(new Error('Execution stopped.'))
+  const timer = setTimeout(
+    () => controller.abort(new Error('Stopped after 20 seconds. Check your loops and input.')),
+    20000,
+  )
+  const aborted = new Promise((_, reject) =>
+    signal.addEventListener('abort', () => {
+      runtime?.destroy()
+      runtime = null
+      reject(signal.reason)
+    }),
+  )
+  async function execute() {
+    if (!runtime) {
+      onStatus('Loading Java')
+      const engine = await JavaWasm.createRuntime({ baseUrl: '/java/' })
+      if (signal.aborted) {
+        engine.destroy()
+        return
+      }
+      runtime = engine
+    }
+    onStatus(mode === 'plain' ? 'Running' : 'Recording steps')
+    const options = { input, mainClass }
+    let result = await runtime.run(mode === 'plain' ? plain : debug, options)
+    let warning = ''
+    if (signal.aborted) return
+    if (!result.ok && result.runMs == null && mode !== 'plain') {
+      onStatus('Checking source')
+      result = await runtime.run(plain, options)
+      warning = 'This program ran without a trace. Some Java syntax cannot be instrumented.'
+    }
+    if (signal.aborted) return
+    let { output, frames, limited } = decode(result.stdout, token)
+    if (limited)
+      warning = 'Trace limit reached. The console still shows the final output at the last step.'
+    if (!result.ok) warning = ''
+    const error = (result.error || '')
+      .split('\n    at http')[0]
+      .replaceAll('Main.java', mainClass.split('.').pop() + '.java')
+      .slice(0, 5000)
+    if (output.length > 50000) {
+      output = output.slice(0, 50000) + '\n… Output truncated'
+      warning = (warning + ' Output limited to 50,000 characters.').trim()
+    }
+    return { output, frames, error, limited, warning, runMs: result.runMs }
+  }
+  try {
+    return await Promise.race([execute(), aborted])
+  } finally {
+    clearTimeout(timer)
+    cancelPending = null
+  }
+}

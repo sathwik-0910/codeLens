@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { examples } from '../src/examples.js'
+import { instrument, decode } from '../src/debug/instrument.js'
+import { pick, modes, network, chain, label, summary } from '../src/debug/model.js'
+const samples = JSON.parse(readFileSync('src/samples.json', 'utf8'))
+
+test('each saved lesson matches its current source and input', () => {
+  for (const { source, input, id, preview } of examples) {
+    const data = samples[id]
+    assert.equal(data.source, source)
+    assert.equal(data.input, input)
+    assert.ok(data.frames.length >= (preview ?? 1))
+    let end = 0
+    for (const frame of data.frames) {
+      assert.ok(frame.line >= 1 && frame.line <= source.split('\n').length)
+      assert.ok(frame.outputLength >= end && frame.outputLength <= data.output.length)
+      end = frame.outputLength
+    }
+  }
+})
+test('stack push, peek, pop and output stay synchronized', () => {
+  const { frames, output } = samples.stack
+  const value = (f) => summary(f, pick(f).value)
+  assert.equal(value(frames[0]), '[]')
+  assert.equal(value(frames[3]), '[10, 20, 30]')
+  assert.equal(frames[4].vars[1].value, '30')
+  assert.equal(output.slice(0, frames[5].outputLength), 'Top: 30\n')
+  assert.equal(value(frames[6]), '[10, 20]')
+  assert.equal(frames[6].vars[2].value, '30')
+})
+test('arrays, collections, linked lists and reading variables', () => {
+  for (const [key, mode] of Object.entries({
+    array: 'array',
+    linked: 'linked',
+    queue: 'queue',
+    map: 'map',
+    matrix: 'matrix',
+    variables: 'value',
+  })) {
+    const f = samples[key].frames.at(-1)
+    assert.equal(modes(f, pick(f))[0], mode)
+  }
+  assert.equal(samples.array.frames.at(-1).vars.find((v) => v.name === 'sum').value, '27')
+  assert.equal(samples.variables.output, 'Alex is 21\nAdult\n')
+  assert.deepEqual(samples.matrix.frames.at(-1).heap[3][2], ['7', '8', '90'])
+})
+test('custom node references, graph adjacency lists and cycles', () => {
+  const f = samples.tree.frames.at(-1)
+  const tree = network(f, pick(f).value, 'tree')
+  assert.deepEqual(
+    tree.nodes.map((n) => n.value),
+    ['8', '3', '10', '1', '7', '14'],
+  )
+  assert.equal(tree.edges.length, 5)
+  const g = samples.graph.frames.at(-1)
+  const graph = network(g, pick(g).value, 'graph')
+  assert.equal(graph.nodes.length, 5)
+  assert.equal(graph.edges.length, 7)
+  assert.ok(graph.edges.some(({ a, b }) => a === 4 && b === 0))
+  const cyclic = { heap: [['object', 'Node', ['data', '42', 'next', 0], 2]] }
+  assert.deepEqual(chain(cyclic, 0), { values: ['42'], cycle: 0 })
+  assert.equal(network(cyclic, 0, 'nodes').nodes.length, 1)
+  assert.equal(label(cyclic, null), 'null')
+})
+test('recursion records depth and restores main', () => {
+  const { frames, output } = samples.recursion
+  assert.equal(Math.max(...frames.map((f) => f.calls.length)), 6)
+  assert.deepEqual(frames.at(-1).calls, ['main'])
+  assert.equal(output, '120\n')
+})
+test('nested type closers do not change shift operations or strings', () => {
+  const src =
+    'class A {public static void main(String[] args){Map<String,List<Integer>> g=new HashMap<>();int x=8>>1;System.out.println(">>"+x);}}'
+  const { plain, debug, mainClass } = instrument(src, '', 'token')
+  assert.equal(plain, src)
+  assert.equal(mainClass, 'A')
+  assert.ok(debug.includes('"g","Map<String,List<Integer>>",g'))
+  assert.ok(debug.includes('8>>1'))
+  assert.ok(debug.includes('">>"'))
+})
+test('unbuffered program output can share a line with a probe', () => {
+  const { frames, output, limited } = decode(
+    'hi#probe[3,"execute",["main"],[],[]]\nThere\n#probelimit\nmore\n',
+    '#probe',
+  )
+  assert.equal(output, 'hiThere\nmore\n')
+  assert.equal(frames[0].outputLength, 2)
+  assert.equal(limited, true)
+})

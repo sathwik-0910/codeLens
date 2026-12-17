@@ -1,0 +1,39 @@
+{
+  "name": "stepwise",
+  "version": "1.0.0",
+  "description": "Explore Java programs one step at a time in your browser.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "predev": "node scripts/assets.mjs",
+    "prebuild": "node scripts/assets.mjs",
+    "test:java": "npm run build && node scripts/samples.mjs",
+    "samples": "npm run build && node scripts/samples.mjs --write",
+    "test:browser": "npm run build && node scripts/browser.mjs"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-java": "^6.0.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@lezer/highlight": "^1.2.5",
+    "@lezer/java": "^1.2.4",
+    "@live-codes/java-wasm": "0.1.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.0",
+    "vite": "^8.4.4"
+  }
+}

@@ -1,0 +1,4350 @@
+{
+  "stack": {
+    "source": "import java.util.Stack;\n\npublic class Main {\n    public static void main(String[] args) {\n        Stack<Integer> stack = new Stack<>();\n        stack.push(10);\n        stack.push(20);\n        stack.push(30);\n\n        int top = stack.peek();\n        System.out.println(\"Top: \" + top);\n\n        int removed = stack.pop();\n        System.out.println(\"Popped: \" + removed);\n        System.out.println(stack);\n    }\n}",
+    "input": "",
+    "output": "Top: 30\nPopped: 30\n[10, 20]\n",
+    "frames": [
+      {
+        "line": 5,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10"
+            ],
+            1
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10",
+              "20"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10",
+              "20",
+              "30"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 10,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          },
+          {
+            "name": "top",
+            "type": "int",
+            "value": "30"
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10",
+              "20",
+              "30"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 11,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          },
+          {
+            "name": "top",
+            "type": "int",
+            "value": "30"
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10",
+              "20",
+              "30"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 8
+      },
+      {
+        "line": 13,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          },
+          {
+            "name": "top",
+            "type": "int",
+            "value": "30"
+          },
+          {
+            "name": "removed",
+            "type": "int",
+            "value": "30"
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10",
+              "20"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 8
+      },
+      {
+        "line": 14,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          },
+          {
+            "name": "top",
+            "type": "int",
+            "value": "30"
+          },
+          {
+            "name": "removed",
+            "type": "int",
+            "value": "30"
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10",
+              "20"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 19
+      },
+      {
+        "line": 15,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "stack",
+            "type": "Stack<Integer>",
+            "value": 0
+          },
+          {
+            "name": "top",
+            "type": "int",
+            "value": "30"
+          },
+          {
+            "name": "removed",
+            "type": "int",
+            "value": "30"
+          }
+        ],
+        "heap": [
+          [
+            "stack",
+            "Stack",
+            [
+              "10",
+              "20"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 28
+      }
+    ],
+    "limited": false
+  },
+  "array": {
+    "source": "public class Main {\n    public static void main(String[] args) {\n        int[] nums = {4, 7, 2, 9, 5};\n        int sum = 0;\n\n        for (int i = 0; i < nums.length; i++) {\n            sum += nums[i];\n            System.out.println(sum);\n        }\n    }\n}",
+    "input": "",
+    "output": "4\n11\n13\n22\n27\n",
+    "frames": [
+      {
+        "line": 3,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 4,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "0"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "0"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "0"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "4"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "0"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "4"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "0"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 2
+      },
+      {
+        "line": 6,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "4"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 2
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "11"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 2
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "11"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 5
+      },
+      {
+        "line": 6,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "11"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 5
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "13"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 5
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "13"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 8
+      },
+      {
+        "line": 6,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "13"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 8
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "22"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 8
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "22"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 11
+      },
+      {
+        "line": 6,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "22"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "4"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 11
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "27"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "4"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 11
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "27"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "4"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 14
+      },
+      {
+        "line": 6,
+        "action": "false",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "nums",
+            "type": "int[]",
+            "value": 0
+          },
+          {
+            "name": "sum",
+            "type": "int",
+            "value": "27"
+          },
+          {
+            "name": "i",
+            "type": "int",
+            "value": "5"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "7",
+              "2",
+              "9",
+              "5"
+            ],
+            5
+          ]
+        ],
+        "outputLength": 14
+      }
+    ],
+    "limited": false
+  },
+  "tree": {
+    "source": "public class Main {\n    static class Node {\n        int val;\n        Node left, right;\n        Node(int val) { this.val = val; }\n    }\n\n    public static void main(String[] args) {\n        Node root = new Node(8);\n        root.left = new Node(3);\n        root.right = new Node(10);\n        root.left.left = new Node(1);\n        root.left.right = new Node(6);\n        root.right.right = new Node(14);\n\n        System.out.println(root.left.right.val);\n        root.left.right.val = 7;\n        System.out.println(root.left.right.val);\n    }\n}",
+    "input": "",
+    "output": "6\n7\n",
+    "frames": [
+      {
+        "line": 9,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 10,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 11,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              2
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 12,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              2
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              3,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "1",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 13,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              2
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              3,
+              "right",
+              4
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "1",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "6",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 14,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              2
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              3,
+              "right",
+              4
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              5
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "1",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "6",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "14",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 16,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              2
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              3,
+              "right",
+              4
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              5
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "1",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "6",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "14",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 2
+      },
+      {
+        "line": 17,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              2
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              3,
+              "right",
+              4
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              5
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "1",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "7",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "14",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 2
+      },
+      {
+        "line": 18,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "root",
+            "type": "Node",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "8",
+              "left",
+              1,
+              "right",
+              2
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "3",
+              "left",
+              3,
+              "right",
+              4
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "10",
+              "left",
+              null,
+              "right",
+              5
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "1",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "7",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ],
+          [
+            "object",
+            "Node",
+            [
+              "val",
+              "14",
+              "left",
+              null,
+              "right",
+              null
+            ],
+            3
+          ]
+        ],
+        "outputLength": 4
+      }
+    ],
+    "limited": false
+  },
+  "graph": {
+    "source": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, List<String>> graph = new LinkedHashMap<>();\n        graph.put(\"A\", List.of(\"B\", \"C\"));\n        graph.put(\"B\", List.of(\"D\"));\n        graph.put(\"C\", List.of(\"D\", \"E\"));\n        graph.put(\"D\", List.of(\"E\"));\n        graph.put(\"E\", List.of());\n\n        System.out.println(graph.get(\"A\"));\n        graph.put(\"E\", List.of(\"A\"));\n        System.out.println(graph);\n    }\n}",
+    "input": "",
+    "output": "[B, C]\n{A=[B, C], B=[D], C=[D, E], D=[E], E=[A]}\n",
+    "frames": [
+      {
+        "line": 5,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1,
+              "\"B\"",
+              2
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\""
+            ],
+            1
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1,
+              "\"B\"",
+              2,
+              "\"C\"",
+              3
+            ],
+            3
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\"",
+              "\"E\""
+            ],
+            2
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 9,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1,
+              "\"B\"",
+              2,
+              "\"C\"",
+              3,
+              "\"D\"",
+              4
+            ],
+            4
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\"",
+              "\"E\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"E\""
+            ],
+            1
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 10,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1,
+              "\"B\"",
+              2,
+              "\"C\"",
+              3,
+              "\"D\"",
+              4,
+              "\"E\"",
+              5
+            ],
+            5
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\"",
+              "\"E\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"E\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 12,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1,
+              "\"B\"",
+              2,
+              "\"C\"",
+              3,
+              "\"D\"",
+              4,
+              "\"E\"",
+              5
+            ],
+            5
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\"",
+              "\"E\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"E\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 7
+      },
+      {
+        "line": 13,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1,
+              "\"B\"",
+              2,
+              "\"C\"",
+              3,
+              "\"D\"",
+              4,
+              "\"E\"",
+              5
+            ],
+            5
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\"",
+              "\"E\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"E\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"A\""
+            ],
+            1
+          ]
+        ],
+        "outputLength": 7
+      },
+      {
+        "line": 14,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "graph",
+            "type": "Map<String, List<String>>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"A\"",
+              1,
+              "\"B\"",
+              2,
+              "\"C\"",
+              3,
+              "\"D\"",
+              4,
+              "\"E\"",
+              5
+            ],
+            5
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"B\"",
+              "\"C\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"D\"",
+              "\"E\""
+            ],
+            2
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"E\""
+            ],
+            1
+          ],
+          [
+            "list",
+            "",
+            [
+              "\"A\""
+            ],
+            1
+          ]
+        ],
+        "outputLength": 49
+      }
+    ],
+    "limited": false
+  },
+  "linked": {
+    "source": "import java.util.LinkedList;\n\npublic class Main {\n    public static void main(String[] args) {\n        LinkedList<Integer> list = new LinkedList<>();\n        list.add(12);\n        list.add(24);\n        list.addFirst(6);\n        list.addLast(36);\n\n        System.out.println(list);\n        int first = list.removeFirst();\n        System.out.println(first);\n        System.out.println(list);\n    }\n}",
+    "input": "",
+    "output": "[6, 12, 24, 36]\n6\n[12, 24, 36]\n",
+    "frames": [
+      {
+        "line": 5,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "12"
+            ],
+            1
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "12",
+              "24"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "6",
+              "12",
+              "24"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 9,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "6",
+              "12",
+              "24",
+              "36"
+            ],
+            4
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 11,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "6",
+              "12",
+              "24",
+              "36"
+            ],
+            4
+          ]
+        ],
+        "outputLength": 16
+      },
+      {
+        "line": 12,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          },
+          {
+            "name": "first",
+            "type": "int",
+            "value": "6"
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "12",
+              "24",
+              "36"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 16
+      },
+      {
+        "line": 13,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          },
+          {
+            "name": "first",
+            "type": "int",
+            "value": "6"
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "12",
+              "24",
+              "36"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 18
+      },
+      {
+        "line": 14,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "list",
+            "type": "LinkedList<Integer>",
+            "value": 0
+          },
+          {
+            "name": "first",
+            "type": "int",
+            "value": "6"
+          }
+        ],
+        "heap": [
+          [
+            "linked",
+            "LinkedList",
+            [
+              "12",
+              "24",
+              "36"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 31
+      }
+    ],
+    "limited": false
+  },
+  "queue": {
+    "source": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Queue<Integer> queue = new ArrayDeque<>();\n        queue.offer(5);\n        queue.offer(10);\n        queue.offer(15);\n\n        System.out.println(queue.peek());\n        int item = queue.poll();\n        System.out.println(item);\n        System.out.println(queue);\n    }\n}",
+    "input": "",
+    "output": "5\n5\n[10, 15]\n",
+    "frames": [
+      {
+        "line": 5,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [
+              "5"
+            ],
+            1
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [
+              "5",
+              "10"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [
+              "5",
+              "10",
+              "15"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 10,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [
+              "5",
+              "10",
+              "15"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 2
+      },
+      {
+        "line": 11,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          },
+          {
+            "name": "item",
+            "type": "int",
+            "value": "5"
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [
+              "10",
+              "15"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 2
+      },
+      {
+        "line": 12,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          },
+          {
+            "name": "item",
+            "type": "int",
+            "value": "5"
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [
+              "10",
+              "15"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 4
+      },
+      {
+        "line": 13,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "queue",
+            "type": "Queue<Integer>",
+            "value": 0
+          },
+          {
+            "name": "item",
+            "type": "int",
+            "value": "5"
+          }
+        ],
+        "heap": [
+          [
+            "queue",
+            "ArrayDeque",
+            [
+              "10",
+              "15"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 13
+      }
+    ],
+    "limited": false
+  },
+  "matrix": {
+    "source": "public class Main {\n    public static void main(String[] args) {\n        int[][] grid = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};\n        for (int row = 0; row < grid.length; row++) {\n            grid[row][row] *= 10;\n            System.out.println(grid[row][row]);\n        }\n    }\n}",
+    "input": "",
+    "output": "10\n50\n90\n",
+    "frames": [
+      {
+        "line": 3,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "1",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "5",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 4,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "0"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "1",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "5",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "0"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "5",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "0"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "5",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 3
+      },
+      {
+        "line": 4,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "5",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 3
+      },
+      {
+        "line": 5,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "50",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 3
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "50",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 6
+      },
+      {
+        "line": 4,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "50",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 6
+      },
+      {
+        "line": 5,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "50",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "90"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 6
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "50",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "90"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 9
+      },
+      {
+        "line": 4,
+        "action": "false",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "grid",
+            "type": "int[][]",
+            "value": 0
+          },
+          {
+            "name": "row",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [
+          [
+            "array",
+            "int[][]",
+            [
+              1,
+              2,
+              3
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "10",
+              "2",
+              "3"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "4",
+              "50",
+              "6"
+            ],
+            3
+          ],
+          [
+            "array",
+            "int[]",
+            [
+              "7",
+              "8",
+              "90"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 9
+      }
+    ],
+    "limited": false
+  },
+  "map": {
+    "source": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Integer> scores = new LinkedHashMap<>();\n        scores.put(\"Ada\", 8);\n        scores.put(\"Sam\", 6);\n        scores.put(\"Kim\", 9);\n\n        Set<String> players = new LinkedHashSet<>(scores.keySet());\n        System.out.println(players);\n        scores.put(\"Sam\", 10);\n        System.out.println(scores);\n    }\n}",
+    "input": "",
+    "output": "[Ada, Sam, Kim]\n{Ada=8, Sam=10, Kim=9}\n",
+    "frames": [
+      {
+        "line": 5,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"Ada\"",
+              "8"
+            ],
+            1
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 7,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"Ada\"",
+              "8",
+              "\"Sam\"",
+              "6"
+            ],
+            2
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 8,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"Ada\"",
+              "8",
+              "\"Sam\"",
+              "6",
+              "\"Kim\"",
+              "9"
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 10,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          },
+          {
+            "name": "players",
+            "type": "Set<String>",
+            "value": 1
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"Ada\"",
+              "8",
+              "\"Sam\"",
+              "6",
+              "\"Kim\"",
+              "9"
+            ],
+            3
+          ],
+          [
+            "set",
+            "LinkedHashSet",
+            [
+              "\"Ada\"",
+              "\"Sam\"",
+              "\"Kim\""
+            ],
+            3
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 11,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          },
+          {
+            "name": "players",
+            "type": "Set<String>",
+            "value": 1
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"Ada\"",
+              "8",
+              "\"Sam\"",
+              "6",
+              "\"Kim\"",
+              "9"
+            ],
+            3
+          ],
+          [
+            "set",
+            "LinkedHashSet",
+            [
+              "\"Ada\"",
+              "\"Sam\"",
+              "\"Kim\""
+            ],
+            3
+          ]
+        ],
+        "outputLength": 16
+      },
+      {
+        "line": 12,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          },
+          {
+            "name": "players",
+            "type": "Set<String>",
+            "value": 1
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"Ada\"",
+              "8",
+              "\"Sam\"",
+              "10",
+              "\"Kim\"",
+              "9"
+            ],
+            3
+          ],
+          [
+            "set",
+            "LinkedHashSet",
+            [
+              "\"Ada\"",
+              "\"Sam\"",
+              "\"Kim\""
+            ],
+            3
+          ]
+        ],
+        "outputLength": 16
+      },
+      {
+        "line": 13,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "scores",
+            "type": "Map<String, Integer>",
+            "value": 0
+          },
+          {
+            "name": "players",
+            "type": "Set<String>",
+            "value": 1
+          }
+        ],
+        "heap": [
+          [
+            "map",
+            "LinkedHashMap",
+            [
+              "\"Ada\"",
+              "8",
+              "\"Sam\"",
+              "10",
+              "\"Kim\"",
+              "9"
+            ],
+            3
+          ],
+          [
+            "set",
+            "LinkedHashSet",
+            [
+              "\"Ada\"",
+              "\"Sam\"",
+              "\"Kim\""
+            ],
+            3
+          ]
+        ],
+        "outputLength": 39
+      }
+    ],
+    "limited": false
+  },
+  "variables": {
+    "source": "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        String name = in.nextLine();\n        int age = in.nextInt();\n        boolean adult = age >= 18;\n        System.out.println(name + \" is \" + age);\n        if (adult) {\n            System.out.println(\"Adult\");\n        }\n    }\n}",
+    "input": "Alex\n21\n",
+    "output": "Alex is 21\nAdult\n",
+    "frames": [
+      {
+        "line": 5,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "in",
+            "type": "Scanner",
+            "value": 0
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Scanner",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 6,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "in",
+            "type": "Scanner",
+            "value": 0
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "value": "\"Alex\""
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Scanner",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 7,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "in",
+            "type": "Scanner",
+            "value": 0
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "value": "\"Alex\""
+          },
+          {
+            "name": "age",
+            "type": "int",
+            "value": "21"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Scanner",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 8,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "in",
+            "type": "Scanner",
+            "value": 0
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "value": "\"Alex\""
+          },
+          {
+            "name": "age",
+            "type": "int",
+            "value": "21"
+          },
+          {
+            "name": "adult",
+            "type": "boolean",
+            "value": "true"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Scanner",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 0
+      },
+      {
+        "line": 9,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "in",
+            "type": "Scanner",
+            "value": 0
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "value": "\"Alex\""
+          },
+          {
+            "name": "age",
+            "type": "int",
+            "value": "21"
+          },
+          {
+            "name": "adult",
+            "type": "boolean",
+            "value": "true"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Scanner",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 11
+      },
+      {
+        "line": 10,
+        "action": "true",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "in",
+            "type": "Scanner",
+            "value": 0
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "value": "\"Alex\""
+          },
+          {
+            "name": "age",
+            "type": "int",
+            "value": "21"
+          },
+          {
+            "name": "adult",
+            "type": "boolean",
+            "value": "true"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Scanner",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 11
+      },
+      {
+        "line": 11,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "in",
+            "type": "Scanner",
+            "value": 0
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "value": "\"Alex\""
+          },
+          {
+            "name": "age",
+            "type": "int",
+            "value": "21"
+          },
+          {
+            "name": "adult",
+            "type": "boolean",
+            "value": "true"
+          }
+        ],
+        "heap": [
+          [
+            "object",
+            "Scanner",
+            [],
+            0
+          ]
+        ],
+        "outputLength": 17
+      }
+    ],
+    "limited": false
+  },
+  "recursion": {
+    "source": "public class Main {\n    static int factorial(int n) {\n        if (n <= 1) return 1;\n        int smaller = factorial(n - 1);\n        return n * smaller;\n    }\n\n    public static void main(String[] args) {\n        int answer = factorial(5);\n        System.out.println(answer);\n    }\n}",
+    "input": "",
+    "output": "120\n",
+    "frames": [
+      {
+        "line": 2,
+        "action": "call",
+        "calls": [
+          "main",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "5"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 3,
+        "action": "false",
+        "calls": [
+          "main",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "5"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 2,
+        "action": "call",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "4"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 3,
+        "action": "false",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "4"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 2,
+        "action": "call",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 3,
+        "action": "false",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "3"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 2,
+        "action": "call",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 3,
+        "action": "false",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 2,
+        "action": "call",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 3,
+        "action": "true",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 3,
+        "action": "return",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 4,
+        "action": "declare",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "2"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "action": "return",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "2"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "1"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 4,
+        "action": "declare",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "3"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "action": "return",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "3"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "2"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 4,
+        "action": "declare",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "4"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "6"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "action": "return",
+        "calls": [
+          "main",
+          "factorial",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "4"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "6"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 4,
+        "action": "declare",
+        "calls": [
+          "main",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "5"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "24"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 5,
+        "action": "return",
+        "calls": [
+          "main",
+          "factorial"
+        ],
+        "vars": [
+          {
+            "name": "n",
+            "type": "int",
+            "value": "5"
+          },
+          {
+            "name": "smaller",
+            "type": "int",
+            "value": "24"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 9,
+        "action": "declare",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "answer",
+            "type": "int",
+            "value": "120"
+          }
+        ],
+        "heap": [],
+        "outputLength": 0
+      },
+      {
+        "line": 10,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [
+          {
+            "name": "answer",
+            "type": "int",
+            "value": "120"
+          }
+        ],
+        "heap": [],
+        "outputLength": 4
+      }
+    ],
+    "limited": false
+  },
+  "scratch": {
+    "source": "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, Java!\");\n    }\n}",
+    "input": "",
+    "output": "Hello, Java!\n",
+    "frames": [
+      {
+        "line": 3,
+        "action": "execute",
+        "calls": [
+          "main"
+        ],
+        "vars": [],
+        "heap": [],
+        "outputLength": 13
+      }
+    ],
+    "limited": false
+  }
+}

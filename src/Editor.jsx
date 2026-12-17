@@ -1,0 +1,112 @@
+import { useLayoutEffect, useRef } from 'react'
+import { EditorState, StateEffect, StateField, Compartment } from '@codemirror/state'
+import {
+  EditorView,
+  Decoration,
+  keymap,
+  lineNumbers,
+  highlightSpecialChars,
+  drawSelection,
+  highlightActiveLineGutter,
+} from '@codemirror/view'
+import {
+  syntaxHighlighting,
+  HighlightStyle,
+  bracketMatching,
+  indentOnInput,
+  indentUnit,
+} from '@codemirror/language'
+import { history, historyKeymap, defaultKeymap, indentWithTab } from '@codemirror/commands'
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { java } from '@codemirror/lang-java'
+import { tags } from '@lezer/highlight'
+
+const colors = HighlightStyle.define([
+  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: '#b8a4d2' },
+  { tag: [tags.typeName, tags.className, tags.standard(tags.name)], color: '#91b9d2' },
+  {
+    tag: [
+      tags.function(tags.variableName),
+      tags.function(tags.propertyName),
+      tags.definition(tags.propertyName),
+    ],
+    color: '#add6be',
+  },
+  { tag: [tags.number, tags.bool, tags.null], color: '#d9b18b' },
+  { tag: [tags.string, tags.character], color: '#c5ca99' },
+  { tag: [tags.comment], color: '#82888c', fontStyle: 'italic' },
+  { tag: [tags.punctuation, tags.operator], color: '#9da5ad' },
+])
+const mark = StateEffect.define()
+const activeLine = StateField.define({
+  create: () => Decoration.none,
+  update(previous, tr) {
+    for (const e of tr.effects)
+      if (e.is(mark)) {
+        return e.value
+          ? Decoration.set([
+              Decoration.line({ class: 'executed' }).range(tr.state.doc.line(e.value).from),
+            ])
+          : Decoration.none
+      }
+    return tr.docChanged ? Decoration.none : previous
+  },
+  provide: (f) => EditorView.decorations.from(f),
+})
+const editable = new Compartment()
+export default function Editor({ source, onChange, line, busy, onJump, fontSize }) {
+  const host = useRef(),
+    view = useRef(),
+    handles = useRef()
+  handles.current = { onChange, onJump }
+  useLayoutEffect(() => {
+    const cm = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: source,
+        extensions: [
+          lineNumbers({
+            domEventHandlers: {
+              mousedown(_, pos) {
+                handles.current.onJump(cm.state.doc.lineAt(pos.from).number)
+                return true
+              },
+            },
+          }),
+          history(),
+          java(),
+          indentOnInput(),
+          bracketMatching(),
+          closeBrackets(),
+          highlightSpecialChars(),
+          drawSelection(),
+          EditorView.lineWrapping,
+          highlightActiveLineGutter(),
+          indentUnit.of('    '),
+          activeLine,
+          syntaxHighlighting(colors),
+          EditorView.theme({}, { dark: true }),
+          editable.of(EditorState.readOnly.of(false)),
+          EditorView.contentAttributes.of({ 'aria-label': 'Java source code', spellcheck: 'false' }),
+          keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) handles.current.onChange(u.state.doc.toString())
+          }),
+        ],
+      }),
+    })
+    view.current = cm
+    return () => cm.destroy()
+  }, [])
+  useLayoutEffect(() => {
+    const cm = view.current
+    const valid = line > 0 && line <= cm.state.doc.lines
+    const effects = [mark.of(valid ? line : 0), editable.reconfigure(EditorState.readOnly.of(busy))]
+    if (valid)
+      effects.push(
+        EditorView.scrollIntoView(cm.state.doc.line(line).from, { y: 'nearest', yMargin: 40 }),
+      )
+    cm.dispatch({ effects })
+  }, [line, busy])
+  return <div className="code" ref={host} style={{ '--font': fontSize + 'px' }} />
+}

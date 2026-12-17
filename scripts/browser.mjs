@@ -1,0 +1,152 @@
+import { chromium } from 'playwright-core'
+import { readFileSync } from 'node:fs'
+import { preview } from 'vite'
+import assert from 'node:assert/strict'
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const browser = await chromium.launch(
+  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
+)
+const errors = []
+try {
+  const page = await browser.newPage({ viewport: { width: 1360, height: 820 } })
+  const config = JSON.parse(readFileSync('vercel.json', 'utf8'))
+  const headers = Object.fromEntries(config.headers[0].headers.map((h) => [h.key, h.value]))
+  await page.route('**/*', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, headers: { ...response.headers(), ...headers } })
+  })
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text().slice(0, 300))
+  })
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const select = (name, value) => page.getByLabel(name, { exact: true }).selectOption(value)
+  const text = (selector) => page.locator(selector).innerText()
+  const shot = async (id) => {
+    if (!process.env.SCREEN_DIR) return
+    await page.waitForTimeout(330)
+    await page.screenshot({ path: process.env.SCREEN_DIR + '/' + id + '.png', fullPage: true })
+  }
+  const edit = async (code) => {
+    await page.locator('.cm-content').click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.insertText(code)
+  }
+  const exec = async (mode = 'Run') => {
+    await button(mode).click()
+    await button('Stop').waitFor({ state: 'hidden', timeout: 24500 })
+    const message = await text('.output')
+    console.log(mode, message.slice(0, 230))
+    return message
+  }
+  await page.goto(server.resolvedUrls.local[0])
+  await page.evaluate(() => document.fonts.ready)
+  await page.locator('.slab').first().waitFor({ timeout: 5000 })
+  await shot('desk')
+  const alignment = await page.evaluate(() => {
+    const line = document.querySelector('.executed')
+    const gutter = [...document.querySelectorAll('.cm-lineNumbers .cm-gutterElement')].find(
+      (el) => el.textContent === '11',
+    )
+    return Math.abs(line.getBoundingClientRect().top - gutter.getBoundingClientRect().top)
+  })
+  assert.ok(alignment < 2, 'Line alignment off by ' + alignment)
+  assert.equal(await text('.output'), 'Top: 30\n')
+  await button('Next step').click()
+  assert.equal(await page.locator('.slab').count(), 2)
+  await button('Previous step').click()
+  assert.equal(await page.locator('.slab').count(), 3)
+  await button('First step').click()
+  await page.locator('.cm-gutterElement').getByText('8', { exact: true }).first().click()
+  assert.equal(await page.locator('.slab').count(), 3)
+  await button('Last step').click()
+  assert.ok((await text('.output')).includes('[10, 20]'))
+  for (const [id, selector] of Object.entries({
+    tree: 'circle',
+    graph: 'circle',
+    array: '.cell',
+    linked: '.cell',
+    matrix: '.cell',
+    queue: '.cell',
+    map: '.pair',
+    variables: '.scalar',
+    recursion: '.scalar',
+  })) {
+    await select('Examples', id)
+    await page
+      .locator('.canvas ' + selector)
+      .first()
+      .waitFor({ timeout: 2500 })
+    await shot(id)
+  }
+  await button('Expand visualizer').click()
+  await button('Restore editor').click()
+  await select('Examples', 'scratch')
+  await edit(
+    'public class Test { public static void main(String[] args) {\n  int[] a = {2, 4, 6};\n  int sum = 0;\n  for (int n : a) sum += n;\n  System.out.println(sum);\n}}',
+  )
+  assert.equal((await exec()).trim(), '12')
+  assert.equal(await page.locator('.cell').count(), 3)
+  assert.equal((await exec('Debug')).trim(), 'No output yet.')
+  assert.equal(await text('.step'), 'Step 1 / 9')
+  await select('Playback speed', '4')
+  await button('Play steps').click()
+  await page.waitForTimeout(650)
+  await button('Pause').click()
+  assert.notEqual(await text('.step'), 'Step 1 / 9')
+  await edit('class Main { public static void main(String[] args){int x = ;} }')
+  assert.match(await exec(), /Main.java:1/)
+  await edit(
+    'import java.util.*;\nclass Main {public static void main(String[] args){Scanner s=new Scanner(System.in);int n=s.nextInt();System.out.println(n*2);}}',
+  )
+  await page.locator('.consoleBar button').nth(1).click()
+  await page.locator('textarea').fill('28\n')
+  assert.equal((await exec()).trim(), '56')
+  await edit(
+    'class Main { static class Node { int data; Node next; Node(int d){data=d;} } public static void main(String[] args){ Node a=new Node(3); a.next=new Node(7); a.next.next=a; System.out.println(a.next.data); }}',
+  )
+  assert.equal((await exec()).trim(), '7')
+  assert.equal(await page.locator('.cell').count(), 2)
+  assert.match(await text('.canvas'), /↩ 3/)
+  await edit(
+    'class Main { public static void main(String[] args) { int[][] edges={{1,2},{2,3},{3,1}}; System.out.println(edges[0][1]); }}',
+  )
+  assert.equal((await exec()).trim(), '2')
+  assert.equal(await page.locator('svg.network circle').count(), 3)
+  await select('Diagram type', 'matrix')
+  assert.equal(await page.locator('.cell').count(), 6)
+  await edit(
+    'class Main {static int n=0; public static void main(String[] args) { int[] a=new int[4]; while(n<4){ a[n]=n*n; n++; } System.out.println(java.util.Arrays.toString(a)); }}',
+  )
+  assert.equal((await exec()).trim(), '[0, 1, 4, 9]')
+  assert.equal(await page.locator('.cell').count(), 4)
+  await edit(
+    'class Main {public static void main(String[] args){for(int i=0;i<500;i++) System.out.print(""); System.out.println("finished");}}',
+  )
+  const limited = await exec()
+  assert.match(limited, /finished/)
+  assert.match(limited, /Trace limit/)
+  await edit('class Main { public static void main(String[] args){while(true){} } }')
+  await button('Debug').click()
+  await button('Stop').click()
+  assert.match(await text('.output'), /stopped/)
+  await edit('public class Main {public static void main(String[] args){System.out.println(42);}}')
+  assert.equal((await exec()).trim(), '42')
+  await edit(
+    'class Main { public static void main(String[] args) { int i=0; String line="x".repeat(1000); while(i++ < 2500) System.out.println(line); }}',
+  )
+  assert.match(await exec(), /exceeded the output limit/)
+  await select('Examples', 'stack')
+  for (const width of [320, 390, 768, 820, 1024]) {
+    await page.setViewportSize({ width, height: 800 })
+    assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
+    await shot('stack' + width)
+  }
+  assert.deepEqual(errors, [])
+  console.log('Browser checks passed')
+} finally {
+  console.log(errors)
+  await browser.close()
+  await server.close()
+}
