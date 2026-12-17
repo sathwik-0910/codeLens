@@ -34,3 +34,29 @@ test('the user count cannot block Firebase sign-in settings', async () => {
   assert.deepEqual(await count.json(), { count: 5 })
   assert.equal(reads, 1)
 })
+
+test('web login configuration survives missing admin credentials, without granting paid access', async () => {
+  const { webConfig, parseServiceAccount } = await import('../server/firebase-config.js')
+  const config = webConfig({
+    FIREBASE_WEB_API_KEY: 'test',
+    FIREBASE_WEB_APP_ID: '1:441937354766:web:b11396fda6b6a20b581c5f',
+  })
+  assert.equal(config.projectId, 'codelens-90b57')
+  const broken = { config, problem: 'invalid-json' }
+  const settings = await handle(new Request('https://example.org/api/lens?action=public'), broken)
+  assert.deepEqual(await settings.json(), { config, payments: false })
+  const denied = await handle(
+    new Request('https://example.org/api/lens?action=debug', { method: 'POST' }),
+    broken,
+  )
+  assert.equal(denied.status, 503)
+  const sample = { project_id: 'demo', client_email: 'test@example.com', private_key: 'a\nb' }
+  for (const raw of [
+    JSON.stringify(sample),
+    JSON.stringify(JSON.stringify(sample)),
+    JSON.stringify(sample).replace('\\n', '\n'),
+  ]) {
+    assert.deepEqual(parseServiceAccount(raw), sample)
+  }
+  assert.throws(() => parseServiceAccount('some non-json text'), /invalid-json/)
+})

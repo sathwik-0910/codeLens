@@ -80,6 +80,8 @@ export async function handle(req, services) {
     const payments = !!(key && secret && webhookSecret)
     // The browser can initialize Google sign-in even while Firestore is slow or unavailable.
     if (action === 'public') return reply({ config, payments })
+    if (services.problem)
+      return reply({ error: 'The site owner needs to check the Firebase service account.' }, 503)
     if (action === 'count') {
       const count = db ? ((await db.doc('stats/registered').get()).data()?.count ?? 0) : null
       return reply({ count })
