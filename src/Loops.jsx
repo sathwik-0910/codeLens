@@ -28,26 +28,46 @@ export default function Loops({ timeline, index, jump, limited }) {
       </div>
     )
   const { group, iteration, exit } = visit
+  const total = group.starts.length
+  const active = exit ? total : iteration
+  const indices = []
+  if (total <= 60) {
+    for (let i = 0; i < total; i++) indices.push(i)
+  } else {
+    const start = Math.max(1, Math.min(total - 14, active - 7))
+    const end = Math.min(total - 2, start + 12)
+    indices.push(0)
+    if (start > 1) indices.push('left')
+    for (let i = start; i <= end; i++) indices.push(i)
+    if (end < total - 2) indices.push('right')
+    indices.push(total - 1)
+  }
   return (
     <div className="loops">
       <span className="iterLabel">
         <Repeat2 /> {exit ? 'Completed ' : 'Iteration '}
         {exit ? '' : iteration + ' / '}
-        {group.starts.length}
+        {total}
         {limited && group.end === null ? '+' : ''}
-        {exit ? (group.starts.length === 1 ? ' pass' : ' passes') : ''}
+        {exit ? (total === 1 ? ' pass' : ' passes') : ''}
       </span>
       <div ref={nav} className="passes" role="group" aria-label={'Loop on line ' + group.line}>
-        {group.starts.map((step, i) => (
-          <button
-            key={i}
-            aria-label={'Iteration ' + (i + 1) + ' of loop on line ' + group.line}
-            aria-current={!exit && iteration === i + 1 ? 'step' : undefined}
-            onClick={() => jump(step)}
-          >
-            {i + 1}
-          </button>
-        ))}
+        {indices.map((i) =>
+          typeof i === 'string' ? (
+            <span key={i} className="loopGap" aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <button
+              key={i}
+              aria-label={'Iteration ' + (i + 1) + ' of loop on line ' + group.line}
+              aria-current={!exit && iteration === i + 1 ? 'step' : undefined}
+              onClick={() => jump(group.starts[i])}
+            >
+              {i + 1}
+            </button>
+          ),
+        )}
       </div>
     </div>
   )

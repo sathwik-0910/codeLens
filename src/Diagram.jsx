@@ -1,6 +1,18 @@
 import React, { useId, useLayoutEffect, useRef } from 'react'
 import { ArrowRight, ArrowLeft, Braces } from 'lucide-react'
-import { activeIndex, fields, chain, label, network, obj, pairs, summary } from './debug/model'
+import {
+  activeIndex,
+  changed,
+  diagramKind,
+  fields,
+  chain,
+  label,
+  names,
+  network,
+  obj,
+  pairs,
+  summary,
+} from './debug/model'
 
 function Network({ frame, value, mode }) {
   const arrow = useId()
@@ -133,22 +145,127 @@ function Rows({ rows }) {
     </div>
   )
 }
+function statusOf(frame, prior, item) {
+  const prev = prior?.vars?.find((p) => p.name === item.name)
+  if (!prev) return { state: 'created', badge: 'New', prevText: null }
+  if (changed(frame, prior, item)) {
+    return { state: 'updated', badge: 'Updated', prevText: summary(prior, prev.value) }
+  }
+  const escaped = item.name.replaceAll('$', '\\$')
+  const used =
+    frame?.code && new RegExp('(?:^|[^\\w$])' + escaped + '(?:$|[^\\w$])').test(frame.code)
+  return used ? { state: 'used', badge: 'Read', prevText: null } : { state: 'idle', badge: '', prevText: null }
+}
+
+function StepCue({ frame, note, printed }) {
+  if (!frame) return null
+  if (frame.action === 'true' || frame.action === 'false') {
+    const pass = frame.action === 'true'
+    const outcome = frame.phase
+      ? pass
+        ? 'Loop runs'
+        : 'Loop ends'
+      : pass
+        ? 'Takes if-branch'
+        : 'Skips if-block'
+    return (
+      <div className={'stepCue ' + (pass ? 'cuePass' : 'cueFail')}>
+        <span className="cueTag">{pass ? 'TRUE' : 'FALSE'}</span>
+        <span className="cueText">{note}</span>
+        <small className="cueHint">{outcome}</small>
+      </div>
+    )
+  }
+  if (printed) {
+    return (
+      <div className="stepCue cuePrint">
+        <span className="cueTag">Printed</span>
+        <span className="cueText">{printed.slice(0, 80)}</span>
+      </div>
+    )
+  }
+  if (frame.action === 'call' || frame.action === 'return') {
+    const enter = frame.action === 'call'
+    return (
+      <div className={'stepCue ' + (enter ? 'cueCall' : 'cueReturn')}>
+        <span className="cueTag">{enter ? 'Call' : 'Return'}</span>
+        <span className="cueText">{note}</span>
+        <small className="cueHint">Depth {frame.calls.length}</small>
+      </div>
+    )
+  }
+  if (frame.action === 'break' || frame.action === 'continue' || frame.action === 'throw') {
+    return (
+      <div className="stepCue cueWarn">
+        <span className="cueTag">{frame.action}</span>
+        <span className="cueText">{note}</span>
+      </div>
+    )
+  }
+  return null
+}
+
+function ScalarBox({ frame, prior, item, focused, onSelect }) {
+  const val = label(frame, item.value)
+  const { state, badge, prevText } = statusOf(frame, prior, item)
+  return (
+    <button
+      type="button"
+      className={'scalar ' + state + (focused ? ' focused' : '')}
+      onClick={() => onSelect?.(item.name)}
+      title={item.name + ' (' + item.type + ') = ' + val}
+    >
+      <span className="scalarHead">
+        <span className="scalarName">{item.name}</span>
+        {badge && <em className={'varBadge ' + state}>{badge}</em>}
+      </span>
+      <strong>{val}</strong>
+      {prevText !== null && prevText !== val && (
+        <span className="was">
+          <small>was</small> {prevText}
+        </span>
+      )}
+      <small className="scalarType">{item.type}</small>
+    </button>
+  )
+}
+
+function StructChip({ frame, prior, item, onSelect }) {
+  const kind = diagramKind(frame, item)
+  const o = obj(frame, item.value)
+  const tag = kind === 'object' && !o?.items?.length ? o?.type || 'Object' : names[kind]
+  const { state, badge } = statusOf(frame, prior, item)
+  const preview = summary(frame, item.value)
+  return (
+    <button
+      type="button"
+      className={'structChip ' + state}
+      onClick={() => onSelect?.(item.name)}
+      title={'Inspect ' + item.name + ' (' + tag + ')'}
+    >
+      <span className="scalarHead">
+        <span className="scalarName">{item.name}</span>
+        <em className="kindTag">{tag}</em>
+        {badge && <em className={'varBadge ' + state}>{badge}</em>}
+      </span>
+      <span className="chipPreview">{preview}</span>
+    </button>
+  )
+}
+
 function TraceDiagram({ frame, prior, v, mode }) {
   if (!v)
     return (
       <Empty
-        text={frame ? 'No visible variables on this step' : 'Debug your code to see the data here'}
+        text={
+          frame
+            ? 'No variables created yet on this step'
+            : 'Press Debug to start at Step 1 and watch each variable box'
+        }
       />
     )
   const o = obj(frame, v.value)
-  if (!o)
-    return (
-      <div className="scalar">
-        <span>{v.name}</span>
-        <strong>{label(frame, v.value)}</strong>
-        <small>{v.type}</small>
-      </div>
-    )
+  if (!o) return null
   if (['tree', 'nodes', 'edges', 'adjMatrix', 'graph'].includes(mode))
     return <Network frame={frame} value={v.value} mode={mode} />
   if (mode === 'object') {
@@ -237,12 +354,19 @@ function TraceDiagram({ frame, prior, v, mode }) {
   )
 }
 
-export default function Diagram({ frame, prior, v, mode }) {
+export default function Diagram({ frame, prior, v, mode, onSelect, note, printed }) {
   const ref = useRef()
   const o = obj(frame, v?.value)
   const length = o?.items.length / (o?.kind === 'map' || o?.kind === 'object' ? 2 : 1)
+  const vars = frame?.vars ?? []
+  const scalars = vars.filter((item) => diagramKind(frame, item) === 'value')
+  const otherStructs = vars.filter(
+    (item) => diagramKind(frame, item) !== 'value' && item.name !== v?.name,
+  )
+  const showStructured = !!o && mode !== 'value'
   useLayoutEffect(() => {
     const e = ref.current
+    if (!e) return
     if (mode === 'stack') e.scrollTop = 0
     if (mode === 'array' || mode === 'linked' || mode === 'queue') {
       const cell = e.querySelector('.lit')
@@ -252,11 +376,49 @@ export default function Diagram({ frame, prior, v, mode }) {
   return (
     <div className="canvas" ref={ref}>
       <div className="figure">
-        <TraceDiagram frame={frame} prior={prior} v={v} mode={mode} />
-        {length < o?.size && (
-          <small className="cutoff">
-            Showing the first {length} of {o.size}
-          </small>
+        <StepCue frame={frame} note={note} printed={printed} />
+        {!vars.length ? (
+          <TraceDiagram frame={frame} prior={prior} v={null} mode={null} />
+        ) : (
+          <>
+            {showStructured && (
+              <>
+                <TraceDiagram frame={frame} prior={prior} v={v} mode={mode} />
+                {length < o?.size && (
+                  <small className="cutoff">
+                    Showing the first {length} of {o.size}
+                  </small>
+                )}
+              </>
+            )}
+            {(scalars.length > 0 || otherStructs.length > 0) && (
+              <div
+                className={'scopeTray' + (showStructured ? ' secondary' : '')}
+                role="group"
+                aria-label="Variables in memory"
+              >
+                {scalars.map((item) => (
+                  <ScalarBox
+                    key={item.name}
+                    frame={frame}
+                    prior={prior}
+                    item={item}
+                    focused={v?.name === item.name}
+                    onSelect={onSelect}
+                  />
+                ))}
+                {otherStructs.map((item) => (
+                  <StructChip
+                    key={item.name}
+                    frame={frame}
+                    prior={prior}
+                    item={item}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

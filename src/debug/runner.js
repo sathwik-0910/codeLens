@@ -53,10 +53,16 @@ export async function run(source, input, onStatus, mode = 'debug') {
     if (limited)
       warning = 'Trace limit reached. The console still shows the final output at the last step.'
     if (!result.ok) warning = ''
-    const error = (result.error || '')
-      .split('\n    at http')[0]
+    let error = (result.error || '')
+      .split(/\n\s+at (?:https?:|blob:|decorateException|wasm-function)/)[0]
       .replaceAll('Main.java', mainClass.split('.').pop() + '.java')
-      .slice(0, 5000)
+      .trim()
+    if (/^\(could not fetch message\)(?:\s*\nError)?$/i.test(error) || error === 'Error') {
+      error = /\/\s*0\b/.test(source)
+        ? 'ArithmeticException: / by zero'
+        : 'Runtime error: an uncaught Java exception occurred.'
+    }
+    error = error.slice(0, 5000)
     if (output.length > 50000) {
       output = output.slice(0, 50000) + '\n… Output truncated'
       warning = (warning + ' Output limited to 50,000 characters.').trim()

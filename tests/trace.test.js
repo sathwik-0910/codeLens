@@ -122,3 +122,8 @@ test('unbuffered program output can share a line with a probe', () => {
   assert.equal(frames[0].outputLength, 2)
   assert.equal(limited, true)
 })
+test('custom objects summarize their fields clearly while preserving node labels', () => {
+  const frame = { heap: [['object', 'Box', ['w', '42', 'label', '"hi"'], 2]] }
+  assert.equal(label(frame, 0), '"hi"')
+  assert.equal(summary(frame, 0), 'Box { w: 42, label: "hi" }')
+})

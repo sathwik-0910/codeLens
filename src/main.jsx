@@ -11,8 +11,10 @@ import {
   Coffee,
   Copy,
   Download,
+  Flag,
   Layers,
   ListTree,
+  Mail,
   Maximize2,
   Minimize2,
   Pause,
@@ -108,15 +110,16 @@ function Help({ close }) {
           <code>System.in</code> below the editor. Use spaces or new lines between numbers.
         </p>
         <p>
-          <b>Run</b> shows the final output and state. <b>Debug</b> keeps that output visible and returns
-          to the first step. Move the slider or click a line number to revisit a statement. The step
-          shows what changed after the highlighted line. Conditions show their result, and return
-          statements pause before returning.
+          <b>Debug</b> pauses at <b>Step 1</b> so you can inspect every line and variable box one step at
+          a time. <b>Run</b> plays through the steps starting from <b>Step 1</b> (click{' '}
+          <b>Last step</b> to jump straight to the end). Move the slider or click a line number to
+          revisit a statement. Conditions show whether they passed or failed, and return statements pause
+          before returning.
         </p>
         <p>
-          The diagram follows your program. Click a variable to inspect it for one step. Each numbered
-          button jumps to a loop iteration. The last false condition ends a loop without adding an
-          iteration.
+          All active variables in your current scope appear together as separate boxes so you can see
+          every value created or updated on each step. Click any box or table row to inspect a data
+          structure. Each numbered button jumps to a loop iteration.
         </p>
         <div className="shortcut">
           <span>Run</span>
@@ -143,7 +146,122 @@ function Help({ close }) {
   )
 }
 
-function Workspace({ fontSize, resize, help }) {
+const REPORT_EMAIL = 'mailforsathwik@gmail.com'
+
+function ReportDialog({ close, snapshot }) {
+  const el = useRef()
+  const [details, setDetails] = useState('')
+  const [includeContext, setIncludeContext] = useState(true)
+  const [copied, setCopied] = useState(false)
+  const pressedOutside = useRef(false)
+
+  useEffect(() => {
+    el.current.showModal()
+  }, [])
+
+  const isOutside = (e) => {
+    const r = el.current.getBoundingClientRect()
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+  }
+
+  const buildReportBody = (limit = 3500) => {
+    const lines = [
+      'Bug description:',
+      details.trim() || '(Please describe what happened)',
+      '',
+      `Page: ${window.location.href}`,
+    ]
+    if (includeContext && snapshot) {
+      lines.push(`Step: ${snapshot.count ? `${snapshot.step} / ${snapshot.count}` : '0 / 0'}`)
+      if (snapshot.error) lines.push('', 'Error:', snapshot.error.slice(0, 600))
+      if (snapshot.output) lines.push('', 'Output:', snapshot.output.slice(0, 500))
+      if (snapshot.source) lines.push('', 'Java Code:', snapshot.source.slice(0, 1500))
+      if (snapshot.input) lines.push('', 'Input:', snapshot.input.slice(0, 300))
+    }
+    return lines.join('\n').slice(0, limit)
+  }
+
+  const subject = 'Stepwise Java Bug Report'
+  const mailtoHref =
+    'mailto:' +
+    REPORT_EMAIL +
+    '?subject=' +
+    encodeURIComponent(subject) +
+    '&body=' +
+    encodeURIComponent(buildReportBody(1500))
+
+  const copyReport = async () => {
+    const text = `To: ${REPORT_EMAIL}\nSubject: ${subject}\n\n${buildReportBody(5000)}`
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* Clipboard may be unavailable. */
+    }
+  }
+
+  return (
+    <dialog
+      ref={el}
+      className="reportDialog"
+      aria-labelledby="report-title"
+      closedby="any"
+      onClose={close}
+      onPointerDown={(e) => {
+        pressedOutside.current = isOutside(e)
+      }}
+      onPointerUp={(e) => {
+        if (pressedOutside.current && isOutside(e)) el.current.close()
+        pressedOutside.current = false
+      }}
+    >
+      <article>
+        <header>
+          <h2 id="report-title">Report a bug</h2>
+          <Tool title="Close" onClick={() => el.current.close()}>
+            <X />
+          </Tool>
+        </header>
+        <p className="muted">
+          Send bug details to <a href={'mailto:' + REPORT_EMAIL}>{REPORT_EMAIL}</a>.
+        </p>
+        <label className="reportLabel" htmlFor="bug-details">
+          What went wrong?
+        </label>
+        <textarea
+          id="bug-details"
+          className="reportInput"
+          rows={4}
+          autoFocus
+          value={details}
+          onChange={(e) => setDetails(e.target.value)}
+          placeholder="Describe what you expected vs. what happened..."
+        />
+        <label className="reportCheck">
+          <input
+            type="checkbox"
+            checked={includeContext}
+            onChange={(e) => setIncludeContext(e.target.checked)}
+          />
+          <span>Include current Java code, step, and output</span>
+        </label>
+        <div className="reportActions">
+          <button type="button" onClick={copyReport}>
+            {copied ? <Check size={15} /> : <Copy size={15} />}
+            {copied ? 'Copied report' : 'Copy report'}
+          </button>
+          <a className="btnLink" href={mailtoHref} onClick={() => setTimeout(() => el.current?.close(), 250)}>
+            <Mail size={15} />
+            Email {REPORT_EMAIL}
+          </a>
+        </div>
+      </article>
+    </dialog>
+  )
+}
+
+function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   const [draft, setDraft] = useState(() =>
     read('program', read(read('example', 'stack'), { source: starter.source, input: starter.input })),
   )
@@ -151,7 +269,7 @@ function Workspace({ fontSize, resize, help }) {
   const baseline = starter
   const original = baseline?.source === source && baseline?.input === input
   const [trace, setTrace] = useState(original ? baseline : null)
-  const [index, setIndex] = useState(original ? 7 : 0)
+  const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState('')
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
@@ -199,7 +317,7 @@ function Workspace({ fontSize, resize, help }) {
     update({ source: starter.source, input: starter.input })
     setRevision((x) => x + 1)
     setTrace(baseline)
-    setIndex(7)
+    setIndex(0)
     setSelected('')
     setPanel('vars')
   }
@@ -227,8 +345,9 @@ function Workspace({ fontSize, resize, help }) {
     setIndex(0)
     try {
       const result = await run(source, input, setBusy, mode)
-      setIndex(mode === 'debug' ? 0 : Math.max(0, result.frames.length - 1))
+      setIndex(0)
       setTrace(result)
+      if (mode === 'run' && result.frames.length > 1 && !result.error) setPlaying(true)
       if (inputError(result.error, hint, input) !== result.error) inputEl.current?.focus()
     } catch (e) {
       setTrace({ frames: [], output: '', error: e.message || 'Could not run Java in this browser.' })
@@ -302,6 +421,14 @@ function Workspace({ fontSize, resize, help }) {
   }
   const reset = expanded === 'visual'
   const active = trace?.frames?.length > 0 && !busy
+  snapshotRef.current = {
+    source,
+    input,
+    output,
+    error,
+    step: count ? index + 1 : 0,
+    count,
+  }
   return (
     <main>
       <header className="topbar">
@@ -312,6 +439,18 @@ function Workspace({ fontSize, resize, help }) {
         <span className="divide" />
         <span className="language">Java</span>
         <div className="spacer" />
+        <button
+          type="button"
+          className="reportBtn"
+          title={'Report a bug to ' + REPORT_EMAIL}
+          onClick={() => {
+            setPlaying(false)
+            report()
+          }}
+        >
+          <Flag size={14} />
+          <span>Report</span>
+        </button>
         <Tool
           title="Help & shortcuts"
           onClick={() => {
@@ -329,14 +468,14 @@ function Workspace({ fontSize, resize, help }) {
         ) : (
           <>
             <button
-              className="debug"
-              title="Start at the first step (Ctrl+Shift+Enter)"
+              className="debug primary"
+              title="Start at Step 1 (Ctrl+Shift+Enter)"
               onClick={() => execute('debug')}
             >
               <Bug />
               Debug
             </button>
-            <button className="run" title="Run to the end (Ctrl+Enter)" onClick={() => execute('run')}>
+            <button className="run" title="Play from Step 1 (Ctrl+Enter)" onClick={() => execute('run')}>
               <Play fill="currentColor" size={14} />
               Run
             </button>
@@ -497,7 +636,15 @@ function Workspace({ fontSize, resize, help }) {
                 )}
               </div>
             )}
-            <Diagram frame={frame} prior={prior} v={variable} mode={mode} />
+            <Diagram
+              frame={frame}
+              prior={prior}
+              v={variable}
+              mode={mode}
+              onSelect={focus}
+              note={note}
+              printed={to > from && from < output.length ? output.slice(from, to).trim() : ''}
+            />
             <Loops timeline={visits} index={index} jump={jump} limited={trace?.limited} />
             <div className="explain" aria-live="polite">
               {frame ? (
@@ -628,7 +775,9 @@ function Workspace({ fontSize, resize, help }) {
 }
 function App() {
   const [help, setHelp] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const [font, setFont] = useState(() => read('size', 15))
+  const snapshotRef = useRef(null)
   return (
     <>
       <Workspace
@@ -638,8 +787,11 @@ function App() {
           setFont(font + d)
         }}
         help={() => setHelp(true)}
+        report={() => setReporting(true)}
+        snapshotRef={snapshotRef}
       />
       {help && <Help close={() => setHelp(false)} />}
+      {reporting && <ReportDialog close={() => setReporting(false)} snapshot={snapshotRef.current} />}
     </>
   )
 }

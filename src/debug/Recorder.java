@@ -57,8 +57,10 @@ final class __SW {
             try {
                 describe(obj);
             } catch (Throwable ignored) {
+                String msg = ignored.toString();
                 b.setLength(start);
                 b.append("[\"object\",\"Unavailable\",[]]");
+                if (msg == null) b.append("");
             }
         }
         b.append("]]");

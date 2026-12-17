@@ -29,7 +29,16 @@ export function label(frame, ref) {
 }
 export function summary(frame, ref) {
   const o = obj(frame, ref)
-  if (!o || o.kind === 'object') return label(frame, ref)
+  if (!o) return label(frame, ref)
+  if (o.kind === 'object') {
+    const props = fields(frame, ref)
+    if (!props.length) return label(frame, ref)
+    const preview = props
+      .slice(0, 4)
+      .map(([k, v]) => k + ': ' + label(frame, v))
+      .join(', ')
+    return (o.type || 'Object') + ' { ' + preview + (props.length > 4 ? ', …' : '') + ' }'
+  }
   const map = o.kind === 'map'
   const values = map
     ? pairs(o.items).map(([k, v]) => label(frame, k) + ' → ' + label(frame, v))

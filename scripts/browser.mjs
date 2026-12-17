@@ -44,6 +44,7 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   await page.evaluate(() => document.fonts.ready)
   await page.locator('.cell').first().waitFor({ timeout: 5000 })
+  assert.equal(await text('.step'), 'Step 1 / 18')
   assert.equal(await page.getByLabel('Examples', { exact: true }).count(), 0)
   assert.equal(await page.getByLabel('Diagram type', { exact: true }).count(), 0)
   const arrayProgram = [
@@ -114,6 +115,7 @@ try {
     await edit(sample.source)
     if (sample.input) await page.locator('textarea').fill(sample.input)
     await exec()
+    if (await button('Last step').isEnabled()) await button('Last step').click()
     await page
       .locator('.canvas ' + selector)
       .first()
@@ -147,6 +149,7 @@ try {
     'class Main { static class Node { int data; Node next; Node(int d){data=d;} } public static void main(String[] args){ Node a=new Node(3); a.next=new Node(7); a.next.next=a; System.out.println(a.next.data); }}',
   )
   assert.equal((await exec()).trim(), '7')
+  if (await button('Last step').isEnabled()) await button('Last step').click()
   assert.equal(await page.locator('.cell').count(), 2)
   assert.match(await text('.canvas'), /↩ 3/)
   await edit(
@@ -172,6 +175,22 @@ try {
   assert.match(await text('.output'), /stopped/)
   await edit('public class Main {public static void main(String[] args){System.out.println(42);}}')
   assert.equal((await exec()).trim(), '42')
+  await edit('int a = 5;\nint b = 6;\nint c = a + b;\nSystem.out.println(c);')
+  assert.equal((await exec('Debug')).trim(), '11')
+  assert.equal(await text('.step'), 'Step 1 / 4')
+  assert.equal(await page.locator('.canvas .scalar').count(), 1)
+  await button('Next step').click()
+  assert.equal(await page.locator('.canvas .scalar').count(), 2)
+  await button('Next step').click()
+  assert.equal(await page.locator('.canvas .scalar').count(), 3)
+  await edit('int x = 10 / 0;')
+  const divZero = await exec('Debug')
+  assert.match(divZero, /ArithmeticException|Division by zero/i)
+  assert.ok(!divZero.includes('decorateException'))
+  await page.getByRole('button', { name: 'Report' }).click()
+  await page.getByRole('dialog').waitFor({ state: 'visible' })
+  assert.match(await page.getByRole('dialog').innerText(), /mailforsathwik@gmail\.com/)
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await edit(
     'class Main { public static void main(String[] args) { int i=0; String line="x".repeat(1000); while(i++ < 2500) System.out.println(line); }}',
   )
