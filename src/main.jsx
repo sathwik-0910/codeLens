@@ -34,6 +34,8 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Editor from './Editor'
+import { useAccount } from './account.js'
+import { AccountButtons, AccountDialog } from './Account.jsx'
 import Diagram, { StepCue } from './Diagram'
 import { changed, diagramKind, explain, names, pick, summary } from './debug/model'
 import { planMemory } from './debug/layout'
@@ -45,14 +47,14 @@ import { array as starter } from './samples.json'
 
 function read(key, defaultValue) {
   try {
-    return JSON.parse(localStorage.getItem('sw1.' + key)) ?? defaultValue
+    return JSON.parse(localStorage.getItem('cl1.' + key)) ?? defaultValue
   } catch {
     return defaultValue
   }
 }
 function save(key, value) {
   try {
-    localStorage.setItem('sw1.' + key, JSON.stringify(value))
+    localStorage.setItem('cl1.' + key, JSON.stringify(value))
   } catch {
     /* Storage may be disabled. */
   }
@@ -101,7 +103,7 @@ function Help({ close }) {
     >
       <article>
         <header>
-          <h2>Using Stepwise</h2>
+          <h2>Using CodeLens</h2>
           <Tool title="Close" onClick={() => el.current.close()}>
             <X />
           </Tool>
@@ -112,11 +114,11 @@ function Help({ close }) {
           <code>System.in</code> below the editor. Use spaces or new lines between numbers.
         </p>
         <p>
-          <b>Run</b> and <b>Debug</b> show the complete output and pause at <b>Step 1</b>. Use{' '}
-          <b>Next step</b> to advance one statement, <b>Play steps</b> for automatic playback or{' '}
-          <b>Last step</b> to jump to the end. Move the slider or click a line number to revisit a
-          statement. Conditions show whether they passed or failed, and return statements pause before
-          returning.
+          <b>Run</b> shows the full output for free. With Pro or Max, Run and Debug also pause at{' '}
+          <b>Step 1</b>. Use <b>Next step</b> to advance one statement, <b>Play steps</b> for automatic
+          playback or <b>Last step</b> to jump to the end. Move the slider or click a line number to
+          revisit a statement. Conditions show whether they passed or failed, and return statements pause
+          before returning.
         </p>
         <p>
           All active variables in your current scope appear together as separate boxes so you can see
@@ -148,7 +150,7 @@ function Help({ close }) {
   )
 }
 
-const reportKey = 'sw1.reportText'
+const reportKey = 'cl1.reportText'
 
 function ReportDialog({ open, close, snapshot }) {
   const el = useRef()
@@ -298,9 +300,21 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     read('program', read(read('example', 'stack'), { source: starter.source, input: starter.input })),
   )
   const { source, input } = draft
+  const account = useAccount()
   const baseline = starter
   const original = baseline?.source === source && baseline?.input === input
-  const [trace, setTrace] = useState(original ? baseline : null)
+  const [recording, setTrace] = useState(null)
+  const trace =
+    recording?.uid && (!account.active || account.user?.uid !== recording.uid)
+      ? { ...recording, frames: [] }
+      : recording
+  useEffect(() => {
+    if (!account.active || account.user?.uid !== recording?.uid) {
+      setPlaying(false)
+      setIndex(0)
+      if (recording?.uid) setTrace({ output: recording.output, frames: [] })
+    }
+  }, [account.active, account.user?.uid])
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState('')
   const [playing, setPlaying] = useState(false)
@@ -349,7 +363,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   function restore() {
     update({ source: starter.source, input: starter.input })
     setRevision((x) => x + 1)
-    setTrace(baseline)
+    setTrace(null)
     setIndex(0)
     setSelected('')
     setPanel('vars')
@@ -369,6 +383,10 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     setConfirming(false)
     setExpanded('')
     setSelected('')
+    if (mode === 'debug' && !account.active) {
+      account.show('plans')
+      return
+    }
     if (mode === 'debug' && count && !error) {
       setIndex(0)
       return
@@ -377,7 +395,9 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     setTrace(null)
     setIndex(0)
     try {
-      const result = await run(source, input, setBusy, mode)
+      const recorder = account.active ? await account.recorder() : null
+      const result = await run(source, input, setBusy, recorder ? mode : 'plain', recorder)
+      if (recorder) result.uid = account.user.uid
       setIndex(0)
       setTrace(result)
       if (inputError(result.error, hint, input) !== result.error) inputEl.current?.focus()
@@ -466,11 +486,12 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
       <header className="topbar">
         <div className="brand">
           <img src="/symbol.svg" alt="" />
-          Stepwise
+          CodeLens
         </div>
         <span className="divide" />
         <span className="language">Java</span>
         <div className="spacer" />
+        <AccountButtons account={account} />
         <button
           type="button"
           className="reportBtn"
@@ -509,7 +530,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             </button>
             <button
               className="run"
-              title="Run and pause at Step 1 (Ctrl+Enter)"
+              title={account.active ? 'Run and pause at Step 1 (Ctrl+Enter)' : 'Run Java (Ctrl+Enter)'}
               onClick={() => execute('run')}
             >
               <Play fill="currentColor" size={14} />
@@ -662,26 +683,53 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             </Tool>
           </div>
           <div className="stage">
-            <Diagram
-              frame={frame}
-              memory={memory}
-              selected={selected}
-              onSelect={focus}
-              printed={printed}
-            />
-            <Loops timeline={visits} index={index} jump={jump} limited={trace?.limited} />
-            <div className="explain" aria-live="polite">
-              {frame ? (
-                <>
-                  <span className="line">Ln {frame.line}</span>
-                  <StepCue frame={frame} note={note} printed={printed} />
-                </>
-              ) : (
-                <span className="muted">
-                  {busy ? 'Waiting for Java…' : error ? 'Check the output panel.' : note}
-                </span>
-              )}
-            </div>
+            {!account.active && (
+              <div className="lockedViz">
+                <small>Example · 5 + 6 = 11</small>
+                <div className="exampleBoxes" aria-label="Example variable boxes">
+                  <span>
+                    a<b>5</b>
+                  </span>
+                  <span>
+                    b<b>6</b>
+                  </span>
+                  <span>
+                    sum<b>11</b>
+                  </span>
+                </div>
+                <strong>Watch each line run</strong>
+                <p>
+                  Run Java for free. See variables, loops and data structures change with Pro or Max.
+                </p>
+                <button className="payBtn" onClick={() => account.show('plans')}>
+                  View plans
+                </button>
+              </div>
+            )}
+            {account.active && (
+              <>
+                <Diagram
+                  frame={frame}
+                  memory={memory}
+                  selected={selected}
+                  onSelect={focus}
+                  printed={printed}
+                />
+                <Loops timeline={visits} index={index} jump={jump} limited={trace?.limited} />
+                <div className="explain" aria-live="polite">
+                  {frame ? (
+                    <>
+                      <span className="line">Ln {frame.line}</span>
+                      <StepCue frame={frame} note={note} printed={printed} />
+                    </>
+                  ) : (
+                    <span className="muted">
+                      {busy ? 'Waiting for Java…' : error ? 'Check the output panel.' : note}
+                    </span>
+                  )}
+                </div>
+              </>
+            )}
           </div>
           <div className="bar tabs">
             <button aria-pressed={panel === 'vars'} onClick={() => setPanel('vars')}>
@@ -795,6 +843,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
           ))}
         </Select>
       </footer>
+      {account.page && <AccountDialog account={account} />}
     </main>
   )
 }

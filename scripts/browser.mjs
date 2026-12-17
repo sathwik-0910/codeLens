@@ -1,10 +1,12 @@
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { preview } from 'vite'
+import { testBundle, stubAccount } from '../tests/browser-services.js'
 import { examples } from '../src/examples.js'
 import assert from 'node:assert/strict'
 
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const outDir = await testBundle()
+const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
 const browser = await chromium.launch(
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
 )
@@ -46,8 +48,20 @@ try {
     console.log(mode, message.slice(0, 230))
     return message
   }
+  await stubAccount(page)
   await page.goto(server.resolvedUrls.local[0])
   await page.evaluate(() => document.fonts.ready)
+  await page.getByText('7 users').first().waitFor({ timeout: 5000 })
+  await shot('guest')
+  assert.equal((await exec()).trim(), '4\n11\n13\n22\n27')
+  assert.equal(await text('.step'), 'Step 0 / 0')
+  await button('Debug').click()
+  await button('Continue with Google').click()
+  await page.locator('.priceGrid button').last().click()
+  await shot('plans')
+  await button('Pay ₹49 for Max').click({ timeout: 5000 })
+  await button('Back to debugger').click({ timeout: 6000 })
+  await exec('Debug')
   await page.locator('.cell').first().waitFor({ timeout: 5000 })
   assert.equal(await text('.step'), 'Step 1 / 18')
   assert.equal(await page.getByLabel('Examples', { exact: true }).count(), 0)
@@ -258,7 +272,7 @@ try {
   const mail = async () => new URL(await send.getAttribute('href'))
   assert.equal((await mail()).protocol, 'mailto:')
   assert.equal((await mail()).pathname, 'mailforsathwik@gmail.com')
-  assert.equal((await mail()).searchParams.get('subject'), 'Stepwise Java Bug Report')
+  assert.equal((await mail()).searchParams.get('subject'), 'CodeLens Java Bug Report')
   assert.ok((await mail()).searchParams.get('body').includes(report))
   assert.ok(!(await mail()).searchParams.get('body').includes('int x = 10 / 0;'))
   await dialog.getByRole('checkbox').check()
@@ -310,6 +324,10 @@ try {
     assert.deepEqual(await position(), start)
     await button('First step').click()
   }
+  await button('My account').click()
+  await button('Sign out').click()
+  await button('View plans').waitFor()
+  assert.equal(await text('.step'), 'Step 0 / 0')
   assert.deepEqual(errors, [])
   console.log('Browser checks passed')
 } finally {

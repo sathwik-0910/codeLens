@@ -1,5 +1,5 @@
 {
-  "name": "stepwise",
+  "name": "codelens",
   "version": "1.0.0",
   "description": "Explore Java programs one step at a time in your browser.",
   "scripts": {
@@ -11,7 +11,8 @@
     "prebuild": "node scripts/assets.mjs",
     "test:java": "npm run build && node scripts/samples.mjs",
     "samples": "npm run build && node scripts/samples.mjs --write",
-    "test:browser": "npm run build && node scripts/browser.mjs"
+    "test:browser": "npm run build && node scripts/browser.mjs",
+    "test:firebase": "firebase emulators:exec --project demo-codelens --only auth,firestore \"node scripts/emulators.mjs\""
   },
   "type": "module",
   "private": true,
@@ -27,6 +28,8 @@
     "@lezer/highlight": "^1.2.5",
     "@lezer/java": "^1.2.4",
     "@live-codes/java-wasm": "0.1.0",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

@@ -21,7 +21,7 @@ for (const [channel, buffer] of [
     start + 'if(' + buffer + '.length>=2097152)throw Error("Program exceeded the output limit.");',
   )
 }
-writeFileSync(workerPath, '// Stepwise change: limit each console buffer to 2 Mi characters.\n' + worker)
+writeFileSync(workerPath, '// CodeLens change: limit each console buffer to 2 Mi characters.\n' + worker)
 for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
   cpSync(source + '/' + file, dest + '/' + file)
 }

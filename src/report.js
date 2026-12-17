@@ -1,5 +1,5 @@
 export const REPORT_EMAIL = 'mailforsathwik@gmail.com'
-const subject = 'Stepwise Java Bug Report'
+const subject = 'CodeLens Java Bug Report'
 const urlLimit = 1800
 
 // Some mail clients silently ignore long links. Limit the encoded URI, preserving

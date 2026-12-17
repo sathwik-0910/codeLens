@@ -1,4 +1,3 @@
-import recorder from './Recorder.java?raw'
 import { instrument, decode } from './instrument.js'
 
 let runtime
@@ -7,11 +6,12 @@ let cancelPending
 export function stop() {
   cancelPending?.()
 }
-export async function run(source, input, onStatus, mode = 'debug') {
+export async function run(source, input, onStatus, mode = 'plain', recorder) {
   if (!source.trim()) throw new Error('Enter a Java program first.')
   if (source.length > 50000 || input.length > 50000)
     throw new Error('Limit code and input to 50,000 characters each.')
-  const token = '@@stepwise' + crypto.randomUUID() + '@@'
+  if (mode !== 'plain' && !recorder) throw new Error('Sign in to unlock visual debugging.')
+  const token = '@@codelens' + crypto.randomUUID() + '@@'
   const { debug, plain, mainClass, sites } = instrument(source, recorder, token)
   if (!window.JavaWasm) throw new Error('Java did not load. Reload the page to retry.')
   const controller = new AbortController()

@@ -1,0 +1,271 @@
+.accountbar,
+.memberCount,
+.upiLine,
+.profileRow,
+.priceGrid span,
+.exampleBoxes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.accountbar {
+  gap: 10px;
+}
+.memberCount {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+  margin-right: 7px;
+  white-space: nowrap;
+}
+.accountbar button {
+  height: 33px;
+  font-size: 12.5px;
+  padding: 0 11px;
+}
+.planButton {
+  color: var(--mint);
+  border-color: #364f44;
+  background: #192621;
+}
+.userButton span {
+  max-width: 105px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.accountDialog {
+  width: min(462px, 95vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.accountDialog article {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 24px;
+}
+.accountDialog header {
+  justify-content: space-between;
+}
+.accountDialog p {
+  margin: 0;
+  line-height: 1.6;
+  color: #c3cace;
+}
+.accountDialog button {
+  flex-shrink: 0;
+}
+.accountDialog .memberCount {
+  margin-top: -11px;
+}
+.accountDialog .accountNotice {
+  padding: 10px 12px;
+  border: 1px solid #375147;
+  border-radius: 8px;
+  background: #1c2925;
+  color: #c5e4d4;
+  overflow-wrap: anywhere;
+}
+.priceGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.priceGrid button {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  height: 126px;
+  padding: 12px 16px;
+  background: #16191d;
+  border-radius: 10px;
+  gap: 3px;
+}
+.priceGrid span {
+  justify-content: space-between;
+}
+.priceGrid strong {
+  font-size: 30px;
+  letter-spacing: -1.2px;
+  font-weight: 580;
+}
+.priceGrid button[aria-pressed='true'] {
+  border-color: #8bbba5;
+  background: #1c2d26;
+  color: #bef0d6;
+}
+.priceGrid button[aria-pressed='true'] small {
+  color: #acd5c0;
+}
+.upiLine {
+  font-size: 12px;
+  color: #d2dbd7;
+}
+.upiLine svg,
+.profileRow svg {
+  color: var(--mint);
+}
+.googleSign,
+.payBtn {
+  height: 40px;
+  font-weight: 600;
+}
+.googleSign {
+  background: #f1f3f5;
+  color: #181b20;
+}
+.payBtn {
+  background: var(--mint);
+  color: #112a1e;
+  border-color: transparent;
+}
+button.payBtn:hover:not(:disabled),
+button.googleSign:hover:not(:disabled) {
+  background: #d0f3e0;
+  color: #14241c;
+}
+.lowKey {
+  background: transparent;
+  color: #b9c2c7;
+}
+.profileRow {
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.directory {
+  overflow: auto;
+  max-height: 52dvh;
+}
+.directory section {
+  padding: 12px 2px;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.directory span {
+  float: right;
+  color: var(--mint);
+}
+.directory small {
+  display: block;
+}
+.lockedViz {
+  grid-row: 1/-1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: safe center;
+  overflow: auto;
+  padding: 14px;
+  gap: 12px;
+}
+.lockedViz > strong {
+  font-size: 18px;
+  font-weight: 560;
+  letter-spacing: -0.45px;
+}
+.lockedViz p {
+  margin: 0;
+  max-width: 315px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #a9b0b7;
+}
+.lockedViz .payBtn {
+  flex-shrink: 0;
+  padding: 0 20px;
+  height: 35px;
+}
+.exampleBoxes {
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.exampleBoxes span {
+  display: grid;
+  width: 70px;
+  border: 1px solid #3c444a;
+  background: #1b2024;
+  border-radius: 9px;
+  font: 12px var(--mono);
+  color: #a9b6c0;
+  gap: 6px;
+  padding: 8px;
+}
+.exampleBoxes b {
+  font-size: 19px;
+  color: var(--text);
+}
+.exampleBoxes span:last-child {
+  border-color: #64947c;
+  background: #1b2a24;
+  color: var(--mint);
+}
+.exampleBoxes span:last-child b {
+  color: #c2ebd7;
+}
+@media (max-width: 970px) {
+  .accountbar > .memberCount,
+  .userButton span,
+  .topbar .language,
+  .reportBtn span {
+    display: none;
+  }
+  .accountbar {
+    gap: 6px;
+  }
+  .topbar .reportBtn,
+  .userButton {
+    width: 32px;
+    padding: 0;
+  }
+}
+@media (max-width: 680px) {
+  .topbar {
+    gap: 5px;
+  }
+  .topbar .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .accountbar button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .topbar .debug,
+  .topbar .run {
+    min-width: 0;
+    padding: 0 9px;
+  }
+  .topbar .reportBtn,
+  .topbar .userButton {
+    width: 27px;
+  }
+}
+@media (max-width: 420px) {
+  .topbar .brand img {
+    height: 21px;
+  }
+  .topbar .debug,
+  .topbar .run {
+    padding: 0 6px;
+  }
+  .topbar .run svg,
+  .topbar .debug svg {
+    display: none;
+  }
+  .accountDialog article {
+    padding: 17px;
+  }
+}
+@media (max-width: 355px) {
+  .topbar {
+    gap: 3px;
+  }
+  .topbar .brand {
+    display: flex;
+  }
+  .accountbar {
+    gap: 3px;
+  }
+}

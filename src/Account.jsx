@@ -1,0 +1,256 @@
+import { useEffect, useRef } from 'react'
+import {
+  Users,
+  UserRound,
+  Check,
+  X,
+  ShieldCheck,
+  ScanLine,
+  ArrowRight,
+  LogOut,
+  LockKeyhole,
+  RefreshCw,
+} from 'lucide-react'
+import { plans } from '../shared/plans'
+import './account.css'
+const date = (value) =>
+  new Date(value).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  }) + ' IST'
+
+function Count({ value }) {
+  return (
+    <span className="memberCount" title="Registered Google accounts">
+      <Users size={15} />
+      {value == null ? '—' : value.toLocaleString('en-IN')} {value === 1 ? 'user' : 'users'}
+    </span>
+  )
+}
+export function AccountButtons({ account: a }) {
+  return (
+    <div className="accountbar">
+      <Count value={a.info.count} />
+      <button className="planButton" onClick={() => a.show('plans')}>
+        {a.session?.admin ? 'Owner' : plans[a.session?.subscription?.plan]?.name || 'Plans'}
+      </button>
+      <button
+        className="userButton"
+        aria-label={a.user ? 'My account' : 'Sign in'}
+        onClick={() => a.show('profile')}
+      >
+        <UserRound size={15} />
+        <span>{a.user ? a.user.displayName?.split(' ')[0] || 'Account' : 'Sign in'}</span>
+      </button>
+    </div>
+  )
+}
+function Directory({ a }) {
+  return (
+    <>
+      <p>Registered Google accounts · Visible only to you</p>
+      <div className="directory">
+        {a.members?.members.map((m) => (
+          <section key={m.email}>
+            <b>{m.name || 'Google user'}</b>
+            <span>{plans[m.subscription?.plan]?.name || 'Free'}</span>
+            <div>{m.email}</div>
+            <small>
+              Joined {date(m.joined)} · Last sign-in {date(m.lastLogin)}
+            </small>
+            {m.subscription && <small>Expires {date(m.subscription.end)}</small>}
+          </section>
+        ))}
+      </div>
+      {a.members?.cursor && (
+        <button disabled={!!a.busy} onClick={() => a.list(a.members.cursor)}>
+          Load more
+        </button>
+      )}
+    </>
+  )
+}
+function Login({ a }) {
+  return (
+    <>
+      <button className="googleSign" disabled={!a.info.config || !!a.busy} onClick={a.login}>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+          <path
+            fill="#4285f4"
+            d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6a5.1 5.1 0 0 1-2.3 3.4v2.9h3.7c2.1-2 3.2-4.9 3.2-8.4Z"
+          />
+          <path
+            fill="#34a853"
+            d="M12 23c3 0 5.5-1 7.4-2.7l-3.7-2.8A6.7 6.7 0 0 1 5.8 14H2v3a11 11 0 0 0 10 6Z"
+          />
+          <path fill="#fbbc05" d="M5.8 14a7 7 0 0 1 0-4V7H2a11 11 0 0 0 0 10z" />
+          <path
+            fill="#ea4335"
+            d="M12 5.3c1.7 0 3.1.6 4.3 1.7l3.3-3.2A11 11 0 0 0 2 7l3.8 3A6.6 6.6 0 0 1 12 5.3Z"
+          />
+        </svg>
+        Continue with Google
+      </button>
+      {a.info.config === null && (
+        <p className="accountNotice">
+          Sign-in is unavailable until Firebase is connected. You can still run Java for free.
+        </p>
+      )}
+      <small>
+        Signing in shares your Google name, email, login dates and plan with the site owner. Your Java
+        code and input stay in this browser unless you include them in a report.
+      </small>
+    </>
+  )
+}
+function Pricing({ a }) {
+  const plan = plans[a.choice]
+  return (
+    <>
+      <p>
+        Run Java for free. Unlock line-by-line debugging, loop playback and live data structure diagrams.
+      </p>
+      <div className="priceGrid" role="group" aria-label="Choose a plan">
+        {Object.entries(plans).map(([id, p]) => (
+          <button
+            key={id}
+            disabled={!!a.busy}
+            aria-pressed={a.choice === id}
+            onClick={() => a.setChoice(id)}
+          >
+            <span>
+              {p.name}
+              {a.choice === id && <Check size={16} />}
+            </span>
+            <strong>₹{p.amount / 100}</strong>
+            <small>{p.months} months</small>
+          </button>
+        ))}
+      </div>
+      <div className="upiLine">
+        <ScanLine size={17} />
+        UPI QR · PhonePe · Google Pay · Paytm
+      </div>
+      <small>
+        One payment, no auto-renewal. Access starts after confirmation. Available UPI apps depend on your
+        device.
+      </small>
+      {a.user ? (
+        <>
+          <button
+            className="payBtn"
+            disabled={!a.info.payments || !!a.busy || !a.session}
+            onClick={a.pay}
+          >
+            <LockKeyhole size={16} />
+            Pay ₹{plan.amount / 100} for {plan.name}
+            <ArrowRight size={16} />
+          </button>
+          {!a.info.payments && <small>Checkout is unavailable until Razorpay is connected.</small>}
+          <button className="lowKey" disabled={!!a.busy} onClick={a.check}>
+            <RefreshCw size={14} />
+            Refresh payment status
+          </button>
+        </>
+      ) : (
+        <Login a={a} />
+      )}
+    </>
+  )
+}
+export function AccountDialog({ account: a }) {
+  const ref = useRef()
+  useEffect(() => {
+    ref.current.showModal()
+  }, [])
+  const sub = a.session?.subscription
+  const directory = a.page === 'members' && a.session?.admin
+  const pricing = a.page === 'plans' && !a.active
+  return (
+    <dialog
+      className="accountDialog"
+      ref={ref}
+      aria-labelledby="accountTitle"
+      onClose={() => a.show('')}
+    >
+      <article>
+        <header>
+          <h2 id="accountTitle">
+            {directory
+              ? 'User directory'
+              : pricing
+                ? 'Unlock visual debugging'
+                : a.user
+                  ? 'Your account'
+                  : 'Sign in to CodeLens'}
+          </h2>
+          <button aria-label="Close" className="tool" onClick={() => ref.current.close()}>
+            <X size={17} />
+          </button>
+        </header>
+        <Count value={a.info.count} />
+        {directory ? (
+          <Directory a={a} />
+        ) : pricing ? (
+          <Pricing a={a} />
+        ) : a.user ? (
+          <>
+            <div className="profileRow">
+              <ShieldCheck size={20} />
+              <div>
+                <b>{a.user.displayName}</b>
+                <br />
+                {a.user.email}
+              </div>
+            </div>
+            <p>
+              {a.session?.admin
+                ? 'Owner access'
+                : sub
+                  ? plans[sub.plan].name + ' · Expires ' + date(sub.end)
+                  : 'Free · Java runner'}
+            </p>
+            {a.session?.admin && (
+              <button className="payBtn" disabled={!!a.busy} onClick={() => a.list()}>
+                <Users size={16} />
+                View registered users
+              </button>
+            )}
+            {!a.active && (
+              <button className="payBtn" onClick={() => a.show('plans')}>
+                View plans <ArrowRight size={16} />
+              </button>
+            )}
+            {sub && (
+              <button className="payBtn" onClick={() => a.show('')}>
+                Back to debugger
+              </button>
+            )}
+            <button className="lowKey" onClick={a.check} disabled={!!a.busy}>
+              <RefreshCw size={14} />
+              Refresh status
+            </button>
+            <button className="lowKey" onClick={a.logout} disabled={!!a.busy}>
+              <LogOut size={14} />
+              Sign out
+            </button>
+          </>
+        ) : (
+          <>
+            <p>Keep your subscription linked to your Google account and use it across devices.</p>
+            <Login a={a} />
+          </>
+        )}
+        {(a.message || a.busy) && (
+          <p className="accountNotice" role="status">
+            {a.busy || a.message}
+          </p>
+        )}
+      </article>
+    </dialog>
+  )
+}

@@ -67,6 +67,8 @@ export function instrument(source, recorder, token, wrapped = false) {
     return out
   }
 
+  if (recorder == null) return { mainClass, plain: apply(naked), sites: [] }
+
   const vars = (env) =>
     'new Object[]{' +
     [...env]

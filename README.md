@@ -1,20 +1,22 @@
-# Stepwise
+# CodeLens
 
 A dark Java editor and visual debugger for learning data structures. Run a program to see its full output, then step through each statement at your own pace. Code, standard input, and traces stay in your browser unless you choose to share them in a report.
 
-![Stepwise showing the third pass through a loop and the full console output](docs/workspace.png)
+![CodeLens showing the third pass through a loop and the full console output](docs/workspace.png)
 
-## Deploy to Vercel
+The screenshot uses a simulated account. [See the checkout screen with test data](docs/plans.png).
 
-1. In [New Project](https://vercel.com/new), import the private GitHub repository **stepwise-java**. If it is missing, grant the [Vercel GitHub app](https://vercel.com/docs/git/vercel-for-github) access to it.
-2. Leave the root at the repository root. The [Vite preset](https://vercel.com/docs/frameworks/frontend/vite), `npm run build`, and `dist` are specified in `vercel.json`. Use Node.js 22.12 or newer. Keep the default install command. No environment variables or external compiler service are required.
-3. Choose **Deploy**. In the array starter, edit a number, click **Run**, then click **Debug**. The full sum history should stay visible as you step through the loop.
+## Plans and setup
+
+Everyone can run Java for free. **Pro** costs ₹9 for 2 calendar months and **Max** costs ₹49 for 10 calendar months. Both enable the full visual debugger. Access ends automatically without recurring charges. The owner also has debugger access.
+
+[Connect Firebase, Vercel and Razorpay](SETUP.md) to enable Google sign-in, user counts, the owner directory and UPI payments. A deployment without credentials only offers free Java execution. Production uses live Razorpay keys. Use a separate Firebase project with test keys for previews.
 
 ## Use the debugger
 
 - Paste Java statements or one complete source file with a conventional `public static void main(String[] args)` method. The active draft and input are saved locally. Restore resets the workspace to the sample array after confirmation.
 - When the program uses `System.in`, **Input** appears beside **Output** below the editor. Enter data before running. Fixed-count scanner loops can display an input hint. The Java program decides how many values it actually consumes.
-- **Run** compiles and records the current program. **Debug** reuses the last successful recording when code and input are unchanged. Both show the full output and pause at **Step 1**. Each print step highlights the matching text. Use Ctrl or Cmd + Enter to run and add Shift to debug.
+- **Run** displays the complete output. On a paid account it also records the program and pauses at step 1. **Debug** starts the visualizer at step 1, reusing a successful recording when possible. Each print step highlights the matching text. Use Ctrl or Cmd + Enter to run and add Shift to debug.
 - Click a loop summary to jump to its first pass. Numbered buttons jump to individual iterations. A failing condition appears as a separate line step and adds no extra pass. Use the arrows, slider, or automatic playback for individual statements, or click a line number to jump to its next recorded visit.
 - The highlighted line shows the statement that just executed. Conditions show their Boolean result. Return, break, continue and throw statements are marked before control transfers. Multiple statements on one line can create several steps.
 - Each variable in the current method has its own box or diagram. New values fill free space while earlier boxes keep their positions. Labels mark newly created, changed and read values. Click a **Variables** row to find a box, or expand the visualizer to see more at once. **Call stack** shows active method names during recursion.
@@ -56,7 +58,7 @@ npm run test:java
 npm run test:browser
 ```
 
-The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks eight additional programs including nested loops, input, streams and inheritance. It runs all 11 fixtures in a real browser with and without instrumentation, compares stdout, and checks the saved example traces. `test:browser` exercises the production UI under its deployment security policy. It checks edits, stepping, mobile widths, Java input, errors, cycle detection, cancellation and limits.
+The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks 8 additional programs and 11 example recordings. `test:browser` runs a separate test build with a simulated Google account and checkout, while exercising the real Java compiler and UI. With Firebase CLI and its required Java runtime installed, run `npm run test:firebase` to exercise real local Auth and Firestore emulators with a simulated Razorpay API. No real charges are made.
 
 ## How it works
 
