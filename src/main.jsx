@@ -34,8 +34,10 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Editor from './Editor'
-import Diagram from './Diagram'
-import { changed, diagramKind, explain, names, obj, pick, summary } from './debug/model'
+import Diagram, { StepCue } from './Diagram'
+import { changed, diagramKind, explain, names, pick, summary } from './debug/model'
+import { planMemory } from './debug/layout'
+import { REPORT_EMAIL, reportLinks } from './report'
 import { timeline, inputHint, inputError } from './debug/timeline'
 import Loops from './Loops'
 import { run, stop } from './debug/runner'
@@ -110,11 +112,11 @@ function Help({ close }) {
           <code>System.in</code> below the editor. Use spaces or new lines between numbers.
         </p>
         <p>
-          <b>Debug</b> pauses at <b>Step 1</b> so you can inspect every line and variable box one step at
-          a time. <b>Run</b> plays through the steps starting from <b>Step 1</b> (click{' '}
-          <b>Last step</b> to jump straight to the end). Move the slider or click a line number to
-          revisit a statement. Conditions show whether they passed or failed, and return statements pause
-          before returning.
+          <b>Run</b> and <b>Debug</b> show the complete output and pause at <b>Step 1</b>. Use{' '}
+          <b>Next step</b> to advance one statement, <b>Play steps</b> for automatic playback or{' '}
+          <b>Last step</b> to jump to the end. Move the slider or click a line number to revisit a
+          statement. Conditions show whether they passed or failed, and return statements pause before
+          returning.
         </p>
         <p>
           All active variables in your current scope appear together as separate boxes so you can see
@@ -134,9 +136,9 @@ function Help({ close }) {
           <kbd>← / →</kbd>
         </div>
         <p className="muted">
-          Code and input stay in this browser. Drafts are saved locally when storage is available. Java
-          runs via javac and TeaVM with a subset of the JDK. Use a recent browser with WasmGC. Traces
-          hold up to 800 steps. Runs stop after 20 seconds.
+          Code and input stay in this browser unless you include them in a report. Drafts are saved
+          locally when storage is available. Java runs via javac and TeaVM with a subset of the JDK. Use
+          a recent browser with WasmGC. Traces hold up to 800 steps. Runs stop after 20 seconds.
         </p>
         <a href="/java/THIRD-PARTY-NOTICES.md" target="_blank" rel="noreferrer">
           Runtime notices ↗
@@ -146,58 +148,53 @@ function Help({ close }) {
   )
 }
 
-const REPORT_EMAIL = 'mailforsathwik@gmail.com'
+const reportKey = 'sw1.reportText'
 
-function ReportDialog({ close, snapshot }) {
+function ReportDialog({ open, close, snapshot }) {
   const el = useRef()
-  const [details, setDetails] = useState('')
-  const [includeContext, setIncludeContext] = useState(true)
-  const [copied, setCopied] = useState(false)
+  const [details, setDetails] = useState(() => {
+    try {
+      return sessionStorage.getItem(reportKey) || ''
+    } catch {
+      return ''
+    }
+  })
+  const [includeContext, setIncludeContext] = useState(false)
+  const [copyState, setCopyState] = useState('')
+  const [opened, setOpened] = useState(false)
   const pressedOutside = useRef(false)
-
   useEffect(() => {
-    el.current.showModal()
-  }, [])
+    if (open) el.current.showModal()
+  }, [open])
+
+  if (!open) return null
+  const links = reportLinks(
+    details,
+    includeContext ? snapshot : null,
+    location.origin + location.pathname,
+  )
 
   const isOutside = (e) => {
     const r = el.current.getBoundingClientRect()
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
   }
-
-  const buildReportBody = (limit = 3500) => {
-    const lines = [
-      'Bug description:',
-      details.trim() || '(Please describe what happened)',
-      '',
-      `Page: ${window.location.href}`,
-    ]
-    if (includeContext && snapshot) {
-      lines.push(`Step: ${snapshot.count ? `${snapshot.step} / ${snapshot.count}` : '0 / 0'}`)
-      if (snapshot.error) lines.push('', 'Error:', snapshot.error.slice(0, 600))
-      if (snapshot.output) lines.push('', 'Output:', snapshot.output.slice(0, 500))
-      if (snapshot.source) lines.push('', 'Java Code:', snapshot.source.slice(0, 1500))
-      if (snapshot.input) lines.push('', 'Input:', snapshot.input.slice(0, 300))
-    }
-    return lines.join('\n').slice(0, limit)
-  }
-
-  const subject = 'Stepwise Java Bug Report'
-  const mailtoHref =
-    'mailto:' +
-    REPORT_EMAIL +
-    '?subject=' +
-    encodeURIComponent(subject) +
-    '&body=' +
-    encodeURIComponent(buildReportBody(1500))
-
-  const copyReport = async () => {
-    const text = `To: ${REPORT_EMAIL}\nSubject: ${subject}\n\n${buildReportBody(5000)}`
+  const updateDetails = (text) => {
+    setDetails(text)
+    setCopyState('')
+    setOpened(false)
     try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      if (text) sessionStorage.setItem(reportKey, text)
+      else sessionStorage.removeItem(reportKey)
     } catch {
-      /* Clipboard may be unavailable. */
+      /* The in-memory draft still survives closing the dialog. */
+    }
+  }
+  const copyReport = async () => {
+    try {
+      await navigator.clipboard.writeText(links.body)
+      setCopyState('copied')
+    } catch {
+      setCopyState('manual')
     }
   }
 
@@ -206,8 +203,12 @@ function ReportDialog({ close, snapshot }) {
       ref={el}
       className="reportDialog"
       aria-labelledby="report-title"
-      closedby="any"
-      onClose={close}
+      onClose={() => {
+        setOpened(false)
+        setCopyState('')
+        setIncludeContext(false)
+        close()
+      }}
       onPointerDown={(e) => {
         pressedOutside.current = isOutside(e)
       }}
@@ -224,7 +225,7 @@ function ReportDialog({ close, snapshot }) {
           </Tool>
         </header>
         <p className="muted">
-          Send bug details to <a href={'mailto:' + REPORT_EMAIL}>{REPORT_EMAIL}</a>.
+          Review and send your report to <b>{REPORT_EMAIL}</b> in your email app.
         </p>
         <label className="reportLabel" htmlFor="bug-details">
           What went wrong?
@@ -235,26 +236,57 @@ function ReportDialog({ close, snapshot }) {
           rows={4}
           autoFocus
           value={details}
-          onChange={(e) => setDetails(e.target.value)}
-          placeholder="Describe what you expected vs. what happened..."
+          onChange={(e) => updateDetails(e.target.value)}
+          placeholder="Describe what you expected and what happened."
         />
         <label className="reportCheck">
           <input
             type="checkbox"
             checked={includeContext}
-            onChange={(e) => setIncludeContext(e.target.checked)}
+            onChange={(e) => {
+              setIncludeContext(e.target.checked)
+              setOpened(false)
+              setCopyState('')
+            }}
           />
-          <span>Include current Java code, step, and output</span>
+          <span>Include Java code, input, step, output and errors</span>
         </label>
+        {links.shortened && (
+          <p role="status">
+            Email links can only include part of this report. Use <b>Copy report</b> and paste the full
+            text into your email.
+          </p>
+        )}
         <div className="reportActions">
           <button type="button" onClick={copyReport}>
-            {copied ? <Check size={15} /> : <Copy size={15} />}
-            {copied ? 'Copied report' : 'Copy report'}
+            {copyState === 'copied' ? <Check size={15} /> : <Copy size={15} />}
+            {copyState === 'copied' ? 'Copied report' : 'Copy report'}
           </button>
-          <a className="btnLink" href={mailtoHref} onClick={() => setTimeout(() => el.current?.close(), 250)}>
-            <Mail size={15} />
-            Email {REPORT_EMAIL}
+          <a className="btnLink" href={links.mailto} onClick={() => setOpened(true)}>
+            <Mail size={15} /> Send by email
           </a>
+        </div>
+        {copyState === 'manual' && (
+          <label>
+            Copy this report manually
+            <textarea
+              className="reportInput"
+              readOnly
+              value={links.body}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+        )}
+        <div className="mailFallback" role="status">
+          {opened ? 'If your email app didn’t open, try ' : 'Or open in '}
+          <a href={links.gmail} target="_blank" rel="noreferrer">
+            Gmail
+          </a>{' '}
+          or{' '}
+          <a href={links.outlook} target="_blank" rel="noreferrer">
+            Outlook
+          </a>
+          .{opened && ' Your draft stays here.'}
         </div>
       </article>
     </dialog>
@@ -283,6 +315,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   const inputEl = useRef()
   const hint = useMemo(() => inputHint(source), [source])
   const visits = useMemo(() => timeline(trace?.frames ?? []), [trace])
+  const memory = useMemo(() => planMemory(trace?.frames ?? []), [trace])[index]
   const follow = useMemo(() => {
     const order = []
     trace?.frames?.forEach((f, i) => order.push(pick(f, null, trace.frames[i - 1], order[i - 1]?.name)))
@@ -295,7 +328,6 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     prior = frames[index - 1]
   const variable = frame?.vars.find((v) => v.name === selected) || follow[index]
   const mode = variable ? diagramKind(frame, variable) : null
-  const type = obj(frame, variable?.value)
   const output = trace?.output ?? ''
   const from = prior?.outputLength ?? 0,
     to = frame?.outputLength ?? 0
@@ -303,7 +335,8 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   const problemLine = Number(error?.match(/\.java:(\d+)/)?.[1])
   const file =
     (source.match(/\bpublic\s+(?:(?:final|abstract)\s+)?class\s+(\w+)/)?.[1] || 'Main') + '.java'
-  const note = explain(source, frame, prior, trace?.output)
+  const note = explain(source, frame, memory?.previous, output, prior)
+  const printed = to > from && from < output.length
   function update(values) {
     const next = { ...draft, ...values }
     setDraft(next)
@@ -347,7 +380,6 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
       const result = await run(source, input, setBusy, mode)
       setIndex(0)
       setTrace(result)
-      if (mode === 'run' && result.frames.length > 1 && !result.error) setPlaying(true)
       if (inputError(result.error, hint, input) !== result.error) inputEl.current?.focus()
     } catch (e) {
       setTrace({ frames: [], output: '', error: e.message || 'Could not run Java in this browser.' })
@@ -475,7 +507,11 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
               <Bug />
               Debug
             </button>
-            <button className="run" title="Play from Step 1 (Ctrl+Enter)" onClick={() => execute('run')}>
+            <button
+              className="run"
+              title="Run and pause at Step 1 (Ctrl+Enter)"
+              onClick={() => execute('run')}
+            >
               <Play fill="currentColor" size={14} />
               Run
             </button>
@@ -626,33 +662,19 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             </Tool>
           </div>
           <div className="stage">
-            {variable && (
-              <div className="meta">
-                <span>{variable.type === 'var' && type ? type.type : variable.type}</span>
-                {type && type.kind !== 'object' && (
-                  <span>
-                    size <b>{type.size}</b>
-                  </span>
-                )}
-              </div>
-            )}
             <Diagram
               frame={frame}
-              prior={prior}
-              v={variable}
-              mode={mode}
+              memory={memory}
+              selected={selected}
               onSelect={focus}
-              note={note}
-              printed={to > from && from < output.length ? output.slice(from, to).trim() : ''}
+              printed={printed}
             />
             <Loops timeline={visits} index={index} jump={jump} limited={trace?.limited} />
             <div className="explain" aria-live="polite">
               {frame ? (
                 <>
                   <span className="line">Ln {frame.line}</span>
-                  <span className="message" title={note}>
-                    {note}
-                  </span>
+                  <StepCue frame={frame} note={note} printed={printed} />
                 </>
               ) : (
                 <span className="muted">
@@ -698,7 +720,10 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
                             </button>
                           </td>
                           <td title={v.type}>{v.type}</td>
-                          <td className={changed(frame, prior, v) ? 'changed' : ''} title={display}>
+                          <td
+                            className={changed(frame, memory.previous, v) ? 'changed' : ''}
+                            title={display}
+                          >
                             {display}
                           </td>
                         </tr>
@@ -791,7 +816,7 @@ function App() {
         snapshotRef={snapshotRef}
       />
       {help && <Help close={() => setHelp(false)} />}
-      {reporting && <ReportDialog close={() => setReporting(false)} snapshot={snapshotRef.current} />}
+      <ReportDialog open={reporting} close={() => setReporting(false)} snapshot={snapshotRef.current} />
     </>
   )
 }

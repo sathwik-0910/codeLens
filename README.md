@@ -1,6 +1,6 @@
 # Stepwise
 
-A dark Java editor and visual debugger for learning data structures. Run a program to see its final state or replay it one statement at a time. Code, standard input, and traces stay in your browser.
+A dark Java editor and visual debugger for learning data structures. Run a program to see its full output, then step through each statement at your own pace. Code, standard input, and traces stay in your browser unless you choose to share them in a report.
 
 ![Stepwise showing the third pass through a loop and the full console output](docs/workspace.png)
 
@@ -14,10 +14,11 @@ A dark Java editor and visual debugger for learning data structures. Run a progr
 
 - Paste Java statements or one complete source file with a conventional `public static void main(String[] args)` method. The active draft and input are saved locally. Restore resets the workspace to the sample array after confirmation.
 - When the program uses `System.in`, **Input** appears beside **Output** below the editor. Enter data before running. Fixed-count scanner loops can display an input hint. The Java program decides how many values it actually consumes.
-- **Run** compiles and records the current program. **Debug** starts at the first step, reusing the last successful recording when code and input are unchanged. Both show the full output. Each print step highlights the matching text. Use Ctrl or Cmd + Enter to run and add Shift to debug.
+- **Run** compiles and records the current program. **Debug** reuses the last successful recording when code and input are unchanged. Both show the full output and pause at **Step 1**. Each print step highlights the matching text. Use Ctrl or Cmd + Enter to run and add Shift to debug.
 - Click a loop summary to jump to its first pass. Numbered buttons jump to individual iterations. A failing condition appears as a separate line step and adds no extra pass. Use the arrows, slider, or automatic playback for individual statements, or click a line number to jump to its next recorded visit.
 - The highlighted line shows the statement that just executed. Conditions show their Boolean result. Return, break, continue and throw statements are marked before control transfers. Multiple statements on one line can create several steps.
-- The visualizer automatically follows the active structure. Click a **Variables** row to inspect another value until the next step. **Call stack** shows active method names during recursion.
+- Each variable in the current method has its own box or diagram. New values fill free space while earlier boxes keep their positions. Labels mark newly created, changed and read values. Click a **Variables** row to find a box, or expand the visualizer to see more at once. **Call stack** shows active method names during recursion.
+- **Report** keeps your description in this tab while you work. **Send by email** asks your default email app to open a draft. Gmail and Outlook links are available if no app opens. Check the box to include your Java code, input, step, output and errors. For long reports use **Copy report** to paste the complete text. Review your email before sending.
 - Download a `.java` file with the down arrow. Standard input is saved separately in browser storage. Avoid entering credentials or sensitive data.
 
 ## Supported views
@@ -61,7 +62,7 @@ The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium ex
 
 - CodeMirror handles editing. The Lezer Java parser locates method scopes, declarations, condition checks and statements. `src/debug/instrument.js` inserts probes into a temporary copy without changing the visible editor or line numbering.
 - OpenJDK javac compiles the instrumented source in a Web Worker. TeaVM compiles the result to WebAssembly. `Recorder.java` emits bounded snapshots of variables, method names and object references alongside stdout. Every snapshot has its own object table to preserve aliases and cycles.
-- `src/debug/model.js` and `src/Diagram.jsx` interpret those snapshots. Playback reads immutable snapshots, so stepping backward does not re-execute code.
+- `src/debug/model.js` and `src/Diagram.jsx` interpret those snapshots. `src/debug/layout.js` reserves space for each variable across snapshots in a method call. Playback reads immutable snapshots, so stepping backward does not re-execute code.
 - `src/samples.json` stores regression fixtures and a ready-to-play recording of the initial array program. Use `npm run samples` to update fixtures after editing the recorder. `src/debug/timeline.js` counts actual loop entries within each invocation.
 
 ## Limits

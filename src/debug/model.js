@@ -134,6 +134,8 @@ export function activeIndex(frame, v, prior) {
   const explicit = frame.vars.find((item) => item.name === expression)
   const loopVar =
     frame.phase === 'test' &&
+    (frame.code.includes(v.name + '.length') ||
+      frame.vars.filter((item) => obj(frame, item.value)?.kind === 'array').length === 1) &&
     (frame.code.match(/[\w$]+/g) ?? [])
       .map((name) =>
         frame.vars.find((item) => item.name === name && /^(?:int|long|short|var)$/.test(item.type)),
@@ -246,18 +248,48 @@ export function changed(frame, prior, v) {
   }
   return !equal(v.value, old.value)
 }
-export function explain(source, frame, prior, output) {
+// Explain simple numeric expressions using the values Java recorded. Never
+// evaluate an expression again or recompute Java arithmetic in JavaScript.
+function operand(prior, token) {
+  if (/^-?\d+(?:\.\d+)?$/.test(token)) return token
+  const match = token.match(/^([\w$]+)(?:\[\s*([\w$]+)\s*\])?$/)
+  if (!match) return
+  const find = (name) => prior?.vars.find((v) => v.name === name)?.value
+  const value = find(match[1])
+  return match[2] == null ? value : obj(prior, value)?.items[find(match[2]) ?? match[2]]
+}
+
+function calculation(code, prior, result) {
+  const match = code.match(/([+\-*/%]?)=\s*([^;=]+);?\s*$/)
+  if (!match || !prior) return
+  const binary = match[1]
+    ? [null, code.slice(0, match.index).trim(), match[1], match[2].trim()]
+    : match[2].trim().match(/^(.+?)\s*([+\-*/%])\s*(.+)$/)
+  if (!binary) return
+  const [, a, op, b] = binary
+  const left = operand(prior, a),
+    right = operand(prior, b)
+  if (![left, right, result].every((x) => typeof x === 'string' && /^-?\d+(?:\.\d+)?$/.test(x))) return
+  const symbol = { '*': '×', '/': '÷', '-': '−' }[op] || op
+  return [left, symbol, right, '=', result].join(' ')
+}
+
+export function explain(source, frame, prior, output, priorStep = prior) {
   if (!frame) return 'Run or debug your code to inspect its values.'
   const { action, line, vars } = frame
   const code = frame.code || source.split('\n')[line - 1]?.trim() || ''
   if (action === 'true' || action === 'false') {
     const values = new Map(vars.filter((v) => typeof v.value === 'string').map((v) => [v.name, v.value]))
-    const check = code.replace(/[\w$]+/g, (name) => values.get(name) ?? name)
+    for (const v of vars) {
+      const data = obj(frame, v.value)
+      if (data?.kind === 'array') values.set(v.name + '.length', String(data.size))
+    }
+    const check = code.replace(/[\w$]+(?:\.length)?/g, (name) => values.get(name) ?? name)
     return (
       check.replace(/\s*(<=|>=|==|!=|<|>)\s*/g, ' $1 ') +
       ' → ' +
       action +
-      (action === 'false' && frame.phase ? ' · loop ends' : '')
+      (frame.phase ? (action === 'false' ? ' · the loop ends' : ' · run the loop body') : '')
     )
   }
   if (action === 'call') return 'Entered ' + frame.calls.at(-1) + '().'
@@ -266,25 +298,35 @@ export function explain(source, frame, prior, output) {
   if (action === 'break') return 'Leaving this loop or switch.'
   if (action === 'continue') return 'Skipping to the next iteration.'
   if (action === 'throw') return 'Throwing an exception.'
-  if (frame.outputLength > (prior?.outputLength || 0))
+  if (frame.outputLength > (priorStep?.outputLength || 0))
     return (
       'Printed ' +
       output
-        .slice(prior?.outputLength || 0, frame.outputLength)
+        .slice(priorStep?.outputLength || 0, frame.outputLength)
         .trim()
         .slice(0, 100)
     )
-  const array = vars.find((v) => obj(frame, v.value)?.kind === 'array' && code.includes(v.name))
+  const ids = new Set(code.match(/[\w$]+/g))
+  const array = vars.find(
+    (v) => obj(frame, v.value)?.kind === 'array' && ids.has(v.name) && changed(frame, prior, v),
+  )
   if (array) {
     const now = obj(frame, array.value)
     const old = obj(prior, prior?.vars.find((v) => v.name === array.name)?.value)
     if (!old && action === 'declare')
       return (
-        'Created ' + array.name + ' with ' + now.size + (now.size === 1 ? ' element.' : ' elements.')
+        'Created array ' +
+        array.name +
+        ' with ' +
+        now.size +
+        (now.size === 1 ? ' box.' : ' boxes.') +
+        (now.size ? ' Counting starts at 0.' : '')
       )
     const position = activeIndex(frame, array, prior)
     if (old && position) {
       const i = position.index
+      const math = calculation(code, prior, now.items[i])
+      if (math) return math + '. Store the result in ' + array.name + '[' + i + '].'
       if (now.items[i] !== old.items[i] || /next\w*\(/.test(code)) {
         return (
           array.name +
@@ -323,6 +365,19 @@ export function explain(source, frame, prior, output) {
     }
   }
   const changes = vars.filter((v) => changed(frame, prior, v))
+  if (changes.length === 1) {
+    const { name, value } = changes[0]
+    const before = prior?.vars.find((v) => v.name === name)
+    const data = obj(frame, value)
+    if (!data) {
+      const math = calculation(code, prior, value)
+      if (math) return math + '. Store ' + value + ' in ' + name + '.'
+      if (!before) return 'Create a box named ' + name + ' and put ' + value + ' in it.'
+      return 'Change ' + name + ' from ' + summary(prior, before.value) + ' to ' + value + '.'
+    }
+    if (data.type === 'Scanner') return 'Create ' + name + ' to read values from Input.'
+    if (!before) return 'Create ' + name + ' (' + data.type + ').'
+  }
   if (changes.length) return changes.map((v) => v.name + ' = ' + summary(frame, v.value)).join('   ·   ')
   return code
 }

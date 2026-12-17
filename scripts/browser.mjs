@@ -24,6 +24,11 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const select = (name, value) => page.getByLabel(name, { exact: true }).selectOption(value)
   const text = (selector) => page.locator(selector).innerText()
+  const bounds = async (selector) => {
+    const box = await page.locator(selector).first().boundingBox()
+    assert.ok(box, 'Missing ' + selector)
+    return box
+  }
   const shot = async (id) => {
     if (!process.env.SCREEN_DIR) return
     await page.waitForTimeout(330)
@@ -69,6 +74,14 @@ try {
   await page.locator('textarea').fill('1 2 3 4 5')
   const expected = '2\n4\n6\n8\n10\n'
   assert.equal(await exec(), expected)
+  await page.waitForTimeout(1150)
+  assert.equal(await text('.step'), 'Step 1 / 29')
+  assert.ok(await button('Play steps').isVisible())
+  const firstCell = await bounds('.cell')
+  const firstArray = await bounds('[data-variable="a"]')
+  await button('Last step').click()
+  assert.deepEqual(await bounds('.cell'), firstCell)
+  assert.deepEqual(await bounds('[data-variable="a"]'), firstArray)
   await button('Debug').click()
   assert.equal(await text('.step'), 'Step 1 / 29')
   assert.equal(await text('.output'), expected)
@@ -89,6 +102,9 @@ try {
   assert.equal(await text('.cell.lit'), '3')
   await button('Next step').click()
   assert.equal(await text('.cell.lit'), '6')
+  assert.deepEqual(await bounds('.cell'), firstCell)
+  assert.deepEqual(await bounds('[data-variable="a"]'), firstArray)
+  assert.match(await text('.message'), /3 × 2 = 6/)
   assert.equal(await text('.output'), expected)
   await shot('desk')
   await button('Previous step').click()
@@ -179,10 +195,54 @@ try {
   assert.equal((await exec('Debug')).trim(), '11')
   assert.equal(await text('.step'), 'Step 1 / 4')
   assert.equal(await page.locator('.canvas .scalar').count(), 1)
+  const aBox = await bounds('[data-variable="a"]')
+  const aValue = await bounds('[data-variable="a"] strong')
+  assert.match(await text('.message'), /a and put 5/)
   await button('Next step').click()
   assert.equal(await page.locator('.canvas .scalar').count(), 2)
+  const bBox = await bounds('[data-variable="b"]')
+  assert.deepEqual(await bounds('[data-variable="a"]'), aBox)
+  assert.deepEqual(await bounds('[data-variable="a"] strong'), aValue)
+  assert.deepEqual(await page.locator('.scalar strong').allTextContents(), ['5', '6'])
   await button('Next step').click()
   assert.equal(await page.locator('.canvas .scalar').count(), 3)
+  assert.deepEqual(await bounds('[data-variable="a"]'), aBox)
+  assert.deepEqual(await bounds('[data-variable="b"]'), bBox)
+  assert.match(await text('.message'), /5 \+ 6 = 11/)
+  await shot('boxes')
+  await button('Next step').click()
+  assert.deepEqual(await bounds('[data-variable="a"]'), aBox)
+  await button('Previous step').click()
+  assert.deepEqual(await bounds('[data-variable="b"]'), bBox)
+
+  await edit(
+    'int a = 5;\nint[] nums = {1, 2};\nint b = 6;\nint[] more = {3, 4};\nnums[0] = 123456789;\na = -1000000;\nSystem.out.println(nums[0]);',
+  )
+  assert.equal((await exec()).trim(), '123456789')
+  const anchor = await bounds('[data-variable="a"]')
+  await button('Next step').click()
+  const nums = await bounds('[data-variable="nums"]')
+  const secondCell = await bounds('[data-variable="nums"] .unit:nth-child(2) .cell')
+  for (let n = 3; n <= 7; n++) {
+    await button('Next step').click()
+    assert.deepEqual(await bounds('[data-variable="a"]'), anchor)
+    assert.deepEqual(await bounds('[data-variable="nums"]'), nums)
+    assert.deepEqual(await bounds('[data-variable="nums"] .unit:nth-child(2) .cell'), secondCell)
+  }
+  assert.deepEqual(await page.locator('.cell').allTextContents(), ['123456789', '2', '3', '4'])
+  assert.ok(
+    await page
+      .locator('.cell')
+      .first()
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  )
+  await button('more').click()
+  assert.equal(
+    await page.locator('[data-variable="more"] .structTitle').getAttribute('aria-pressed'),
+    'true',
+  )
+  assert.deepEqual(await page.locator('.scalar strong').allTextContents(), ['-1000000', '6'])
+  await shot('mixed')
   await edit('int x = 10 / 0;')
   const divZero = await exec('Debug')
   assert.match(divZero, /ArithmeticException|Division by zero/i)
@@ -190,7 +250,41 @@ try {
   await page.getByRole('button', { name: 'Report' }).click()
   await page.getByRole('dialog').waitFor({ state: 'visible' })
   assert.match(await page.getByRole('dialog').innerText(), /mailforsathwik@gmail\.com/)
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  const dialog = page.getByRole('dialog')
+  const details = page.locator('#bug-details')
+  const report = 'Input #2 & output? + 100% ✓'
+  await details.fill(report)
+  const send = dialog.getByRole('link', { name: 'Send by email' })
+  const mail = async () => new URL(await send.getAttribute('href'))
+  assert.equal((await mail()).protocol, 'mailto:')
+  assert.equal((await mail()).pathname, 'mailforsathwik@gmail.com')
+  assert.equal((await mail()).searchParams.get('subject'), 'Stepwise Java Bug Report')
+  assert.ok((await mail()).searchParams.get('body').includes(report))
+  assert.ok(!(await mail()).searchParams.get('body').includes('int x = 10 / 0;'))
+  await dialog.getByRole('checkbox').check()
+  assert.ok((await mail()).searchParams.get('body').includes('int x = 10 / 0;'))
+  // Suppress only the external handler. Exercise the real click and React update.
+  await send.evaluate((el) => el.addEventListener('click', (e) => e.preventDefault(), { once: true }))
+  await send.click()
+  await page.waitForTimeout(400)
+  assert.ok(await dialog.isVisible())
+  assert.equal(await details.inputValue(), report)
+  assert.match(await dialog.innerText(), /Your draft stays here/)
+  for (const name of ['Gmail', 'Outlook']) {
+    const href = new URL(await dialog.getByRole('link', { name }).getAttribute('href'))
+    assert.equal(href.hostname, name === 'Gmail' ? 'mail.google.com' : 'outlook.live.com')
+    assert.equal(href.searchParams.get('to'), (await mail()).pathname)
+    assert.equal(href.searchParams.get('body'), (await mail()).searchParams.get('body'))
+  }
+  await shot('report')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Report' }).click()
+  assert.equal(await details.inputValue(), report)
+  assert.equal(await dialog.getByRole('checkbox').isChecked(), false)
+  await page.reload()
+  await page.getByRole('button', { name: 'Report' }).click()
+  assert.equal(await details.inputValue(), report)
+  await dialog.getByRole('button', { name: 'Close' }).click()
   await edit(
     'class Main { public static void main(String[] args) { int i=0; String line="x".repeat(1000); while(i++ < 2500) System.out.println(line); }}',
   )
@@ -202,6 +296,19 @@ try {
     await page.setViewportSize({ width, height: 800 })
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
     await shot('array' + width)
+    const position = async () =>
+      page
+        .locator('.cell')
+        .first()
+        .evaluate((el) => {
+          const root = el.closest('.canvas').getBoundingClientRect(),
+            cell = el.getBoundingClientRect()
+          return [cell.x - root.x, cell.y - root.y]
+        })
+    const start = await position()
+    await button('Next step').click()
+    assert.deepEqual(await position(), start)
+    await button('First step').click()
   }
   assert.deepEqual(errors, [])
   console.log('Browser checks passed')
