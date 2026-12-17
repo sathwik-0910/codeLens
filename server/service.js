@@ -72,11 +72,17 @@ export async function handle(req, services) {
   try {
     const { db, auth, config, owner, key, secret, webhookSecret, request, recorder } = services
     const action = new URL(req.url).searchParams.get('action')
-    requireThat(req.method === (action === 'public' ? 'GET' : 'POST'), 405, 'Wrong request method.')
+    requireThat(
+      req.method === (action === 'public' || action === 'count' ? 'GET' : 'POST'),
+      405,
+      'Wrong request method.',
+    )
     const payments = !!(key && secret && webhookSecret)
-    if (action === 'public') {
+    // The browser can initialize Google sign-in even while Firestore is slow or unavailable.
+    if (action === 'public') return reply({ config, payments })
+    if (action === 'count') {
       const count = db ? ((await db.doc('stats/registered').get()).data()?.count ?? 0) : null
-      return reply({ config, count, payments })
+      return reply({ count })
     }
     requireThat(db && auth, 503, 'Google sign-in is not configured yet.')
     if (action === 'webhook') {

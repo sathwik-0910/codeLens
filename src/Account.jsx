@@ -95,10 +95,19 @@ function Login({ a }) {
         </svg>
         Continue with Google
       </button>
-      {a.info.config === null && (
-        <p className="accountNotice">
-          Sign-in is unavailable until Firebase is connected. You can still run Java for free.
-        </p>
+      {a.info.failed ? (
+        <div className="accountNotice" role="alert">
+          The sign-in service did not load. You can still run Java for free.
+          <button className="lowKey" onClick={() => window.location.reload()}>
+            Reload and retry
+          </button>
+        </div>
+      ) : (
+        a.info.config === null && (
+          <p className="accountNotice">
+            Sign-in is unavailable until Firebase is connected. You can still run Java for free.
+          </p>
+        )
       )}
       <small>
         Signing in shares your Google name, email, login dates and plan with the site owner. Your Java

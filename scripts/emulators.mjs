@@ -48,7 +48,7 @@ const mac = (key, bytes) => createHmac('sha256', key).update(bytes).digest('hex'
 async function api(action, subject, data = {}, status = 200, signature) {
   const req = new Request(
     'https://test.invalid/api/lens?action=' + action,
-    action === 'public'
+    action === 'public' || action === 'count'
       ? {}
       : {
           method: 'POST',
@@ -68,7 +68,7 @@ async function api(action, subject, data = {}, status = 200, signature) {
 await api('debug', null, {}, 401)
 await Promise.all([api('session', alice), api('session', alice)])
 await api('session', owner)
-assert.equal((await api('public')).count, 2)
+assert.equal((await api('count')).count, 2)
 await api('members', alice, {}, 403)
 assert.equal((await api('members', owner)).members.length, 2)
 await api('debug', alice, {}, 403)

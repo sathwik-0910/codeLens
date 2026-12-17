@@ -6,7 +6,7 @@ import { plans } from '../shared/plans.js'
 let auth
 async function call(action, data = {}, user = auth?.currentUser) {
   const headers = {}
-  const isPublic = action === 'public'
+  const isPublic = action === 'public' || action === 'count'
   if (!isPublic) {
     if (!user) throw new Error('Sign in with Google to continue.')
     headers.Authorization = 'Bearer ' + (await user.getIdToken())
@@ -83,9 +83,6 @@ export function useAccount() {
     const data = await call('session', {}, current)
     if (id !== generation.current || data.uid !== auth?.currentUser?.uid) return
     setSession(data)
-    call('public')
-      .then(setInfo)
-      .catch(() => {})
     return data
   }
   useEffect(() => {
@@ -107,22 +104,32 @@ export function useAccount() {
           else setPage((old) => (old === 'members' ? '' : old))
         })
       })
-      .catch(() => setInfo({ config: null, count: null }))
+      .catch(() => {
+        if (!done) setInfo({ config: null, count: null, failed: true })
+      })
     return () => {
       done = true
       off?.()
     }
   }, [])
   useEffect(() => {
-    if (user || !info.config) return
+    if (!info.config) return
+    let done = false
+    const update = () =>
+      call('count')
+        .then(({ count }) => {
+          if (!done) setInfo((old) => ({ ...old, count }))
+        })
+        .catch(() => {}) // A missing counter must never block login.
+    update()
     const interval = setInterval(() => {
-      if (!document.hidden)
-        call('public')
-          .then(setInfo)
-          .catch(() => {})
+      if (!document.hidden) update()
     }, 120000)
-    return () => clearInterval(interval)
-  }, [user, !!info.config])
+    return () => {
+      done = true
+      clearInterval(interval)
+    }
+  }, [info.config, session?.uid])
   useEffect(() => {
     if (!user) return
     const update = () => {
@@ -154,6 +161,18 @@ export function useAccount() {
     try {
       await fn()
     } catch (e) {
+      if (e.code === 'auth/unauthorized-domain') {
+        setMessage(
+          'Google sign-in is not authorized for ' +
+            location.hostname +
+            '. Add this hostname in Firebase Authentication settings.',
+        )
+        return
+      }
+      if (e.code === 'auth/operation-not-allowed') {
+        setMessage('Enable Google under Sign-in method in Firebase Authentication.')
+        return
+      }
       setMessage(
         e.code?.startsWith('auth/')
           ? 'Google sign-in did not finish. Allow pop-ups and try again.'
