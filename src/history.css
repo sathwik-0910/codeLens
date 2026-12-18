@@ -1,0 +1,186 @@
+.file .historyTool {
+  width: auto;
+  padding: 0 9px;
+  gap: 6px;
+  color: var(--mint);
+  font-size: 12px;
+}
+.file strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.historyDialog {
+  width: min(650px, 94vw);
+  max-width: 94vw;
+  background: var(--panel);
+}
+.historyDialog article {
+  padding: 20px 22px;
+}
+.historyDialog header {
+  gap: 9px;
+  color: var(--mint);
+}
+.historyInfo {
+  margin: 2px 0 16px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.historySearch,
+.historyVersion,
+.historyActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.historySearch {
+  background: var(--surface);
+  border: 1px solid #41494d;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--sub);
+}
+.historySearch:focus-within {
+  border-color: var(--mint);
+}
+.historySearch input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+}
+.historyList,
+.historyPreview {
+  overflow: auto;
+  margin-block: 12px;
+  max-height: min(50dvh, 440px);
+  min-height: 125px;
+  overscroll-behavior: contain;
+}
+.historyEntry {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 3px 10px;
+  text-align: left;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 6px;
+  padding: 12px;
+  background: transparent;
+  color: var(--text);
+}
+.historyEntry + .historyEntry {
+  border-top: 1px solid var(--rule);
+}
+.historyEntry svg {
+  color: var(--sub);
+}
+.historyEntry span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.historyDialog strong,
+.historyEntry code {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.historyEntry code {
+  font: 12px/1.6 var(--mono);
+  color: var(--sub);
+  grid-column: 2;
+}
+.historyEntry mark {
+  background: #29493a;
+  color: #c2ebd7;
+}
+.historyEntry small {
+  font-size: 11px;
+  color: var(--mint);
+  font-weight: 500;
+}
+.historyDialog time {
+  color: var(--dim);
+  font-size: 11px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.historyPreview {
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 14px;
+}
+.historyPreview pre {
+  margin: 0;
+  font: 13px/1.7 var(--mono);
+  white-space: pre;
+}
+.historyPreview strong {
+  display: block;
+  margin-block: 14px 5px;
+  color: var(--mint);
+}
+.historyBlank {
+  text-align: center;
+  padding: 48px 6px;
+  color: var(--sub);
+}
+.historyActions {
+  padding-top: 15px;
+  border-top: 1px solid var(--rule);
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--sub);
+}
+.historyActions span {
+  margin-right: auto;
+}
+.historyActions button {
+  font-size: 12px;
+  height: 32px;
+  gap: 6px;
+}
+.historyDialog .issue {
+  color: #f4aaa6;
+}
+.restoreCode {
+  color: #10281d;
+  background: var(--mint);
+}
+.restoreCode:hover:not(:disabled) {
+  background: #b2dec9;
+  color: #10281d;
+}
+@media (max-width: 940px) and (min-width: 781px), (max-width: 540px) {
+  .file .historyTool span {
+    display: none;
+  }
+  .file .historyTool {
+    width: 28px;
+    padding: 0;
+  }
+}
+@media (max-width: 540px) {
+  .historyDialog article {
+    padding: 14px;
+  }
+  .historyActions span {
+    flex-basis: 100%;
+  }
+  .historyEntry {
+    padding: 11px 3px;
+    gap: 4px;
+  }
+  .historyEntry span {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .historyEntry time {
+    font-size: 10px;
+  }
+}

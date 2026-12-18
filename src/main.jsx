@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Bug,
+  History,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -34,6 +35,8 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Editor from './Editor'
+import HistoryDialog from './HistoryDialog'
+import { historyKey, saveExecution } from './history'
 import { useAccount } from './account.js'
 import { AccountButtons, AccountDialog } from './Account.jsx'
 import Diagram, { StepCue } from './Diagram'
@@ -108,6 +111,11 @@ function Help({ close }) {
             <X />
           </Tool>
         </header>
+        <p>
+          <b>History</b> saves your last 30 distinct runs and their input in this browser. Search by
+          class name or code, preview a version, and choose <b>Restore code</b> to edit it again. Avoid
+          entering secrets on shared devices.
+        </p>
         <p>
           Write Java statements directly, or use one file with a{' '}
           <code>public static void main(String[] args)</code> method. Enter values for{' '}
@@ -301,6 +309,8 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   )
   const { source, input } = draft
   const account = useAccount()
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const storageKey = historyKey(account.user?.uid)
   const baseline = starter
   const original = baseline?.source === source && baseline?.input === input
   const [recording, setTrace] = useState(null)
@@ -360,8 +370,8 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     setConfirming(false)
     save('program', next)
   }
-  function restore() {
-    update({ source: starter.source, input: starter.input })
+  function restore(program = { source: starter.source, input: starter.input }) {
+    update(program)
     setRevision((x) => x + 1)
     setTrace(null)
     setIndex(0)
@@ -387,7 +397,10 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
       account.show('plans')
       return
     }
+    const remember = (failed) =>
+      saveExecution(storageKey, { source, input, mode, time: Date.now(), failed })
     if (mode === 'debug' && count && !error) {
+      remember(false)
       setIndex(0)
       return
     }
@@ -397,6 +410,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     try {
       const recorder = account.active ? await account.recorder() : null
       const result = await run(source, input, setBusy, recorder ? mode : 'plain', recorder)
+      remember(!!result.error)
       if (recorder) result.uid = account.user.uid
       setIndex(0)
       setTrace(result)
@@ -548,7 +562,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             {confirming ? (
               <>
                 <span className="caption">Discard changes?</span>
-                <button className="mini" onClick={restore}>
+                <button className="mini" onClick={() => restore()}>
                   Reset
                 </button>
                 <Tool title="Keep changes" onClick={() => setConfirming(false)}>
@@ -557,6 +571,18 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
               </>
             ) : (
               <>
+                <Tool
+                  className="historyTool"
+                  title="Code history"
+                  disabled={!!busy}
+                  onClick={() => {
+                    setPlaying(false)
+                    setHistoryOpen(true)
+                  }}
+                >
+                  <History />
+                  <span>History</span>
+                </Tool>
                 <Tool title="Decrease font size" onClick={() => resize(-1)} disabled={fontSize <= 11}>
                   <Minus />
                 </Tool>
@@ -843,6 +869,15 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
           ))}
         </Select>
       </footer>
+      {historyOpen && (
+        <HistoryDialog
+          key={storageKey}
+          storageKey={storageKey}
+          signedIn={!!account.user}
+          onClose={() => setHistoryOpen(false)}
+          onRestore={restore}
+        />
+      )}
       {account.page && <AccountDialog account={account} />}
     </main>
   )

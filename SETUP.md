@@ -28,6 +28,8 @@ Never paste private keys into chat, source files, or variables starting with VIT
 
 Sign in to CodeLens with your own Google account. In Firebase Console → Authentication → Users, find your email and copy your **User UID**. Set `OWNER_FIREBASE_UID` on Vercel to that value and redeploy. Open your account → **View registered users**. Until the UID is set, nobody has owner access.
 
+View registered email addresses, sign-in providers and last sign-in times in [Firebase Authentication → Users](https://console.firebase.google.com/project/codelens-90b57/authentication/users). These timestamps do not indicate live presence.
+
 The number on the site counts unique Google accounts registered through CodeLens, including the owner. It excludes anonymous visitors. On small screens the count is in the account and plan dialogs. Only the owner can view names, emails, first registration, last sign-in and current plan details for other users through the app. The server never needs a Google password. The database also stores order references, payment IDs and subscription dates. Review the site's privacy notice, support contact, cancellation and refund policies before accepting real payments.
 
 ## 4. Connect UPI checkout

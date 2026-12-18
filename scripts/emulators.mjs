@@ -113,7 +113,7 @@ payment.order_id = max.id
 event.event = 'payment.captured'
 await hook()
 const maxSub = (await api('session', alice)).subscription
-assert.equal(maxSub.end, addMonths(maxSub.start, 10))
+assert.equal(maxSub.end, addMonths(maxSub.start, 12))
 await db.doc('members/' + alice.uid).update({ 'subscription.end': Date.now() - 1 })
 await api('debug', alice, {}, 403)
 const direct = await fetch(

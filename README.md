@@ -8,13 +8,14 @@ The screenshot uses a simulated account. [See the checkout screen with test data
 
 ## Plans and setup
 
-Everyone can run Java for free. **Pro** costs ₹9 for 2 calendar months and **Max** costs ₹49 for 10 calendar months. Both enable the full visual debugger. Access ends automatically without recurring charges. The owner also has debugger access.
+Everyone can run Java for free. **Pro** costs ₹9 for 2 calendar months and **Max** costs ₹49 for 12 calendar months. Both enable the full visual debugger. Access ends automatically without recurring charges. The owner also has debugger access.
 
 [Connect Firebase, Vercel and Razorpay](SETUP.md) to enable Google sign-in, user counts, the owner directory and UPI payments. A deployment without credentials only offers free Java execution. Production uses live Razorpay keys. Use a separate Firebase project with test keys for previews.
 
 ## Use the debugger
 
 - Paste Java statements or one complete source file with a conventional `public static void main(String[] args)` method. The active draft and input are saved locally. Restore resets the workspace to the sample array after confirmation.
+- Open **History** in the editor toolbar to search previous runs by Java code or class name. Preview a version, then restore it to the editor with its input. The last 30 distinct programs and inputs are stored in this browser, separately for guests and each signed-in account. Code history is local to the browser profile, so avoid entering secrets on a shared device. Delete individual versions or clear history from the dialog.
 - When the program uses `System.in`, **Input** appears beside **Output** below the editor. Enter data before running. Fixed-count scanner loops can display an input hint. The Java program decides how many values it actually consumes.
 - **Run** displays the complete output. On a paid account it also records the program and pauses at step 1. **Debug** starts the visualizer at step 1, reusing a successful recording when possible. Each print step highlights the matching text. Use Ctrl or Cmd + Enter to run and add Shift to debug.
 - Click a loop summary to jump to its first pass. Numbered buttons jump to individual iterations. A failing condition appears as a separate line step and adds no extra pass. Use the arrows, slider, or automatic playback for individual statements, or click a line number to jump to its next recorded visit.
