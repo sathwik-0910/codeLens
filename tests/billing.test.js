@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
-import { validSignature, addMonths, membership, terms } from '../server/billing.js'
+import { cashfreeConfig, validSignature, addMonths, membership, terms } from '../server/billing.js'
 import { planFor } from '../shared/plans.js'
 
 test('Pro and Max have fixed prices in paise and calendar-month terms', () => {
@@ -21,11 +21,31 @@ test('access expires at the exact deadline', () => {
 })
 test('webhook HMAC requires the original bytes', () => {
   const raw = Buffer.from('{ "a": 1 }')
-  const sig = createHmac('sha256', 'fixture').update(raw).digest('hex')
-  assert.ok(validSignature('fixture', raw, sig))
-  assert.ok(!validSignature('fixture', '{"a":1}', sig))
-  assert.ok(!validSignature('fixture', raw, ''))
-  assert.ok(!validSignature('fixture', raw, sig + '00'))
+  const ts = '1780000000000'
+  const sig = createHmac('sha256', 'fixture').update(ts).update(raw).digest('base64')
+  assert.ok(validSignature('fixture', raw, ts, sig))
+  assert.ok(!validSignature('fixture', '{"a":1}', ts, sig))
+  assert.ok(!validSignature('fixture', raw, '1780000000001', sig))
+  assert.ok(!validSignature('fixture', raw, ts, ''))
+  assert.ok(!validSignature('fixture', raw, ts, sig + '00'))
+})
+
+test('Cashfree requires explicit mode, fails closed on previews and isolates test credentials', async (t) => {
+  const keys = { CASHFREE_APP_ID: 'app', CASHFREE_SECRET_KEY: 'fixture' }
+  assert.deepEqual(cashfreeConfig(keys), {})
+  const live = { ...keys, CASHFREE_MODE: 'production' }
+  assert.deepEqual(cashfreeConfig({ ...live, VERCEL_ENV: 'preview' }), {})
+  const test = { ...keys, CASHFREE_MODE: 'sandbox' }
+  assert.deepEqual(cashfreeConfig(test), {})
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.headers['x-client-secret'], 'fixture')
+    assert.equal(options.headers['x-client-id'], 'app')
+    return Response.json({ url })
+  })
+  const sandbox = cashfreeConfig({ ...test, OWNER_FIREBASE_UID: 'me', VERCEL_ENV: 'production' })
+  assert.equal((await sandbox.request('orders')).url, 'https://sandbox.cashfree.com/pg/orders')
+  const prod = cashfreeConfig({ ...live, VERCEL_ENV: 'production' })
+  assert.equal((await prod.request('orders')).url, 'https://api.cashfree.com/pg/orders')
 })
 
 test('two completed checkouts stack and can be reversed independently', () => {

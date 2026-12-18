@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Users,
   UserRound,
@@ -36,7 +36,7 @@ export function AccountButtons({ account: a }) {
     <div className="accountbar">
       <Count value={a.info.count} />
       <button className="planButton" onClick={() => a.show('plans')}>
-        {a.session?.admin ? 'Owner' : plans[a.session?.subscription?.plan]?.name || 'Plans'}
+        {a.session?.sandbox ? 'Test plans' : a.session?.admin ? 'Owner' : plans[a.session?.subscription?.plan]?.name || 'Plans'}
       </button>
       <button
         className="userButton"
@@ -117,6 +117,9 @@ function Login({ a }) {
   )
 }
 function Pricing({ a }) {
+  const [phone, setPhone] = useState('')
+  const sandbox = a.session?.sandbox
+  const enabled = sandbox || a.info.payments
   const plan = plans[a.choice]
   return (
     <>
@@ -150,16 +153,25 @@ function Pricing({ a }) {
       </small>
       {a.user ? (
         <>
+          {sandbox ? (
+            <p className="accountNotice">Cashfree test mode · No real charge or paid access</p>
+          ) : enabled && (
+            <label className="checkoutPhone">
+              Mobile number for Cashfree checkout
+              <input type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="10-digit Indian number"
+                value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} />
+            </label>
+          )}
           <button
             className="payBtn"
-            disabled={!a.info.payments || !!a.busy || !a.session}
-            onClick={a.pay}
+            disabled={!enabled || !!a.busy || !a.session || (!sandbox && !/^[6-9]\d{9}$/.test(phone))}
+            onClick={() => a.pay(sandbox ? undefined : phone)}
           >
             <LockKeyhole size={16} />
-            Pay ₹{plan.amount / 100} for {plan.name}
+            {sandbox ? 'Test' : 'Pay'} ₹{plan.amount / 100} for {plan.name}
             <ArrowRight size={16} />
           </button>
-          {!a.info.payments && <small>Checkout is unavailable until Razorpay is connected.</small>}
+          {!enabled && <small>Payments are temporarily unavailable.</small>}
           <button className="lowKey" disabled={!!a.busy} onClick={a.check}>
             <RefreshCw size={14} />
             Refresh payment status
@@ -178,7 +190,7 @@ export function AccountDialog({ account: a }) {
   }, [])
   const sub = a.session?.subscription
   const directory = a.page === 'members' && a.session?.admin
-  const pricing = a.page === 'plans' && !a.active
+  const pricing = a.page === 'plans' && (!a.active || a.session?.sandbox)
   return (
     <dialog
       className="accountDialog"

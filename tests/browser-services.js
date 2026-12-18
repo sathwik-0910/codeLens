@@ -32,7 +32,7 @@ export async function testBundle() {
   })
   return outDir
 }
-export async function stubAccount(page) {
+export async function stubAccount(page, sandbox = false) {
   let paid = false
   await page.route('**/api/lens?*', (route) => {
     const req = route.request()
@@ -45,32 +45,36 @@ export async function stubAccount(page) {
     if (action === 'public')
       return send({
         config: { appId: 'fixture', projectId: 'demo-test', apiKey: 'fake' },
-        payments: true,
+        payments: !sandbox,
       })
     if (action === 'session')
       return send({
         now,
         uid: 'buyer',
+        admin: sandbox,
+        sandbox,
         subscription: paid ? { plan: 'max', start: now, end: now + 900000 } : null,
       })
     if (action === 'debug' && paid)
       return send({ recorder: readFileSync('src/debug/Recorder.java', 'utf8') })
-    if (action === 'order' && req.postDataJSON().plan === 'max')
-      return send({ id: 'order_demo', amount: 4900, key: 'test', plan: 'max' })
-    if (action === 'verify' && req.postDataJSON().razorpay_payment_id === 'pay_demo') {
+    if (action === 'order' && req.postDataJSON().plan === 'max' &&
+        (sandbox ? !req.postDataJSON().phone : req.postDataJSON().phone === '9999999999'))
+      return send({ id: 'order_demo', amount: 4900, mode: sandbox ? 'sandbox' : 'production', sessionId: 'session_demo', plan: 'max' })
+    if (action === 'verify' && req.postDataJSON().orderId === 'order_demo') {
+      if (sandbox) return send({ tested: true })
       paid = true
       return send({})
     }
     return route.fulfill({ status: 403, json: {} })
   })
-  await page.route('https://checkout.razorpay.com/**', (route) =>
+  await page.route('https://sdk.cashfree.com/js/v3/cashfree.js', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
       body: `
-    window.Razorpay=class {constructor(opts){this.opts=opts}open(){
-      if(this.opts.amount!==4900||this.opts.order_id!=='order_demo'||this.opts.config.display.blocks.payupi.instruments[0].method!=='upi')throw Error('Checkout mismatch')
-      this.opts.handler({razorpay_payment_id:'pay_demo'})
-    }}`,
+    window.Cashfree=({mode})=>({async checkout(opts){
+      if(mode!=='${sandbox ? 'sandbox' : 'production'}'||opts.paymentSessionId!=='session_demo'||opts.redirectTarget!=='_modal')throw Error('Checkout mismatch')
+      return {paymentDetails:{paymentMessage:'Success'}}
+    }})`,
     }),
   )
 }

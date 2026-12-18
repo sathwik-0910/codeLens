@@ -27,38 +27,20 @@ async function call(action, data = {}, user = auth?.currentUser) {
 }
 
 function loadCheckout() {
-  if (window.Razorpay) return Promise.resolve()
+  if (window.Cashfree) return Promise.resolve()
   return new Promise((resolve, reject) => {
     const script = document.createElement('script')
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'
     script.onload = resolve
     script.onerror = () => reject(new Error('Could not load secure checkout. Try again.'))
     document.head.append(script)
   })
 }
 
-function openCheckout(order, email) {
-  return new Promise((resolve, reject) => {
-    const checkout = new window.Razorpay({
-      key: order.key,
-      order_id: order.id,
-      amount: order.amount,
-      currency: 'INR',
-      name: 'CodeLens',
-      description: plans[order.plan].name + ' · ' + plans[order.plan].months + ' months',
-      prefill: { email },
-      theme: { color: '#245843' },
-      config: {
-        display: {
-          blocks: { payupi: { name: 'Pay with UPI', instruments: [{ method: 'upi' }] } },
-          sequence: ['block.payupi'],
-          preferences: { show_default_blocks: false },
-        },
-      },
-      handler: resolve,
-      modal: { ondismiss: () => resolve(null) },
-    })
-    checkout.open()
+function openCheckout(order) {
+  return window.Cashfree({ mode: order.mode }).checkout({
+    paymentSessionId: order.sessionId,
+    redirectTarget: '_modal',
   })
 }
 
@@ -190,38 +172,38 @@ export function useAccount() {
       await refresh(signed.user)
     })
   }
-  function pay() {
+  async function verify(orderId) {
+    const result = await call('verify', { orderId }, user)
+    if (auth.currentUser?.uid !== user.uid) return
+    await refresh(user)
+    if (result.revoked) setMessage('Payment reversed.')
+    else if (result.tested) setMessage('Test payment verified. No charge or live subscription.')
+    else if (result.subscription) setMessage('Payment confirmed. Your debugger is ready.')
+    else if (result.pending) setMessage('Payment unconfirmed. If debited, refresh status before paying again.')
+    else setMessage('Account status updated.')
+    return result
+  }
+  function pay(phone) {
     return task('Preparing checkout…', async () => {
-      const order = await call('order', { plan: choice })
-      if (order.amount !== plans[choice].amount || order.plan !== choice)
-        throw new Error('Plan mismatch. Reload the page.')
+      const order = await call('order', { plan: choice, phone }, user)
+      if (order.amount !== plans[choice].amount || order.plan !== choice ||
+          order.mode !== (session.sandbox ? 'sandbox' : 'production'))
+        throw new Error('Checkout changed. Reload the page.')
       await loadCheckout()
+      if (auth.currentUser?.uid !== user.uid) return
       setPage('')
       try {
-        const proof = await openCheckout(order, user.email)
+        const result = await openCheckout(order)
         setPage('plans')
-        if (!proof) {
-          setMessage('Checkout closed. If you paid, refresh your status before trying again.')
-          return
-        }
         setBusy('Verifying payment…')
-        const verified = await call('verify', proof)
-        if (verified.revoked) throw new Error('Payment reversed.')
-        for (let n = 0; n < 5; n++) {
-          const data = await refresh()
-          if (data?.subscription) {
-            setMessage('Payment confirmed. Your debugger is ready.')
-            return
-          }
+        const status = await verify(order.id)
+        if (status?.pending && result?.paymentDetails) {
           await new Promise((resolve) => setTimeout(resolve, 2500))
+          await verify(order.id)
         }
-        setMessage('Confirmation pending. Refresh your status before paying again.')
       } catch {
         setPage('plans')
-        setMessage(
-          'Payment not confirmed. If debited, refresh your status before paying again. Order ' +
-            order.id,
-        )
+        setMessage('Payment unconfirmed. If debited, refresh status before paying again. Order ' + order.id)
       }
     })
   }
@@ -258,8 +240,11 @@ export function useAccount() {
       }),
     check: () =>
       task('Checking…', async () => {
-        await refresh()
-        setMessage('Account status updated.')
+        if (info.payments || session?.sandbox) await verify()
+        else {
+          await refresh()
+          setMessage('Account status updated.')
+        }
       }),
     recorder: async () => {
       try {

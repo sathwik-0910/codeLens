@@ -1,4 +1,4 @@
-import { Failure, requireThat, validSignature, orderFor, membership, reconcile } from './billing.js'
+import { Failure, requireThat, validSignature, validOrder, pendingField, orderFor, membership, reconcile } from './billing.js'
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
@@ -41,43 +41,39 @@ async function json(req) {
   throw new Failure(400, 'Invalid request.')
 }
 async function notify(req, services) {
-  const { db, request, webhookSecret, key } = services
   const raw = Buffer.from(await req.arrayBuffer())
-  requireThat(
-    validSignature(webhookSecret, raw, req.headers.get('x-razorpay-signature')),
-    401,
-    'Invalid webhook.',
-  )
-  const { event, payload } = JSON.parse(raw)
-  if (!['payment.captured', 'order.paid', 'refund.processed', 'payment.dispute.created'].includes(event))
-    return reply({ ignored: true })
-  const paymentId =
-    payload.payment?.entity?.id ||
-    payload.refund?.entity?.payment_id ||
-    payload.dispute?.entity?.payment_id
-  requireThat(/^pay_[a-zA-Z0-9]+$/.test(paymentId), 400, 'Missing payment reference.')
-  const orderId = payload.payment?.entity?.order_id || (await request('payments/' + paymentId)).order_id
-  if (!orderId) return reply({ ignored: true })
-  const result = await reconcile(db, request, {
-    orderId,
-    paymentId,
-    key,
-    dispute: event === 'payment.dispute.created',
-  })
+  requireThat(validSignature(services.secret, raw, req.headers.get('x-webhook-timestamp'),
+    req.headers.get('x-webhook-signature')), 401, 'Invalid webhook.')
+  const { type, data } = JSON.parse(raw)
+  let orderId, reversalId
+  if (type === 'PAYMENT_SUCCESS_WEBHOOK') {
+    orderId = data.order?.order_id
+  } else if (type === 'DISPUTE_CREATED') {
+    orderId = data.order_details?.order_id
+    reversalId = String(data.order_details?.cf_payment_id)
+  } else if (type === 'REFUND_STATUS_WEBHOOK' || type === 'AUTO_REFUND_STATUS_WEBHOOK') {
+    const refund = data.refund || data.auto_refund
+    if (refund?.refund_status !== 'SUCCESS') return reply({ ignored: true })
+    orderId = refund.order_id
+    reversalId = String(refund.cf_payment_id)
+  }
+  // Other products on this merchant account may share the same webhook.
+  if (!validOrder(orderId)) return reply({ ignored: true })
+  const result = await reconcile(services, { orderId, reversalId })
   requireThat(!result.pending, 503, 'Capture pending.')
   return reply({ received: true })
 }
 
 export async function handle(req, services) {
   try {
-    const { db, auth, config, owner, key, secret, webhookSecret, request, recorder } = services
+    const { db, auth, config, owner, mode, tester, recorder } = services
     const action = new URL(req.url).searchParams.get('action')
     requireThat(
       req.method === (action === 'public' || action === 'count' ? 'GET' : 'POST'),
       405,
       'Wrong request method.',
     )
-    const payments = !!(key && secret && webhookSecret)
+    const payments = mode === 'production'
     // The browser can initialize Google sign-in even while Firestore is slow or unavailable.
     if (action === 'public') return reply({ config, payments })
     if (services.problem)
@@ -88,7 +84,7 @@ export async function handle(req, services) {
     }
     requireThat(db && auth, 503, 'Google sign-in is not configured yet.')
     if (action === 'webhook') {
-      requireThat(payments, 503, 'Payments unavailable.')
+      requireThat(mode, 503, 'Payments unavailable.')
       return await notify(req, services)
     }
     const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/)?.[1]
@@ -104,11 +100,12 @@ export async function handle(req, services) {
     )
     const { uid } = claims
     const admin = !!owner && uid === owner
+    const sandbox = mode === 'sandbox' && uid === tester
     const now = Date.now()
     const body = await json(req)
     if (action === 'session') {
       const user = await register(db, claims, now)
-      return reply({ uid, admin, subscription: membership(user, now), now })
+      return reply({ uid, admin, sandbox, subscription: membership(user, now), now })
     }
     if (action === 'members') {
       requireThat(admin, 403, 'Owner access only.')
@@ -134,22 +131,16 @@ export async function handle(req, services) {
       requireThat(admin || membership(user, now), 403, 'An active plan is required to debug.')
       return reply({ recorder: recorder(), subscription: membership(user, now), now })
     }
-    requireThat(payments, 503, 'Payments are not enabled yet.')
-    if (action === 'order') return reply(await orderFor(db, uid, body.plan, request, key))
+    requireThat(payments || sandbox, 503, 'Payments are not enabled yet.')
+    if (action === 'order') return reply(await orderFor(services, uid, body))
     if (action === 'verify') {
-      const {
-        razorpay_order_id: orderId,
-        razorpay_payment_id: paymentId,
-        razorpay_signature: signature,
-      } = body
-      requireThat(/^order_[a-zA-Z0-9]+$/.test(orderId), 400, 'Invalid order.')
-      const order = await db.collection('orders').doc(orderId).get()
-      requireThat(
-        order.data()?.uid === uid && validSignature(secret, order.id + '|' + paymentId, signature),
-        403,
-        'Could not confirm this payment.',
-      )
-      return reply(await reconcile(db, request, { orderId: order.id, paymentId, uid, key }))
+      let orderId = body.orderId
+      if (orderId === undefined) {
+        const profile = (await db.collection('members').doc(uid).get()).data()
+        orderId = profile?.[pendingField(mode)]?.id
+        if (!validOrder(orderId)) return reply({ pending: false })
+      }
+      return reply(await reconcile(services, { orderId, uid }))
     }
     throw new Failure(404, 'Unknown request.')
   } catch (e) {

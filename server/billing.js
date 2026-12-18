@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto'
+import { createHmac, timingSafeEqual, randomUUID, createHash } from 'node:crypto'
 import { planFor } from '../shared/plans.js'
 
 export class Failure extends Error {
@@ -10,12 +10,11 @@ export class Failure extends Error {
 export function requireThat(ok, status, message) {
   if (!ok) throw new Failure(status, message)
 }
-export function validSignature(secret, raw, signature) {
-  if (!secret || typeof signature !== 'string' || !/^[a-f0-9]{64}$/i.test(signature)) return false
-  return timingSafeEqual(
-    createHmac('sha256', secret).update(raw).digest(),
-    Buffer.from(signature, 'hex'),
-  )
+export function validSignature(secret, raw, timestamp, signature) {
+  if (!secret || !/^\d{10,16}$/.test(timestamp) || typeof signature !== 'string') return false
+  const expected = createHmac('sha256', secret).update(timestamp).update(raw).digest('base64')
+  const given = Buffer.from(signature)
+  return given.length === expected.length && timingSafeEqual(given, Buffer.from(expected))
 }
 
 // Calendar months in India, clamped to the final day of shorter months.
@@ -45,92 +44,125 @@ export function terms(purchases) {
   return current
 }
 
-export function gateway(key, secret) {
-  return async (path, body) => {
-    const response = await fetch('https://api.razorpay.com/v1/' + path, {
+export function cashfreeConfig(env) {
+  const mode = env.CASHFREE_MODE?.trim()
+  const key = env.CASHFREE_APP_ID?.trim()
+  const secret = env.CASHFREE_SECRET_KEY?.trim()
+  const tester = env.CASHFREE_TEST_UID?.trim() || env.OWNER_FIREBASE_UID
+  if (!key || !secret) return {}
+  if (mode === 'sandbox' ? !tester : mode !== 'production' || env.VERCEL_ENV !== 'production')
+    return {}
+  const base = mode === 'sandbox' ? 'https://sandbox.cashfree.com/pg/' : 'https://api.cashfree.com/pg/'
+  const request = async (path, body) => {
+    const response = await fetch(base + path, {
       method: body ? 'POST' : 'GET',
       signal: AbortSignal.timeout(10000),
+      redirect: 'error',
       headers: {
         'content-type': 'application/json',
-        authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
+        'x-client-id': key,
+        'x-client-secret': secret,
+        'x-api-version': '2025-01-01',
       },
       body: body ? JSON.stringify(body) : undefined,
     })
-    requireThat(response.ok, 502, 'Razorpay could not verify this request. Please retry.')
+    requireThat(response.ok, 502, 'Cashfree could not complete this request. Check your payment status.')
     return response.json()
   }
+  return { mode, secret, request, tester }
 }
 
-export async function orderFor(db, uid, plan, request, key, now = Date.now()) {
+export const pendingField = (mode) => mode === 'sandbox' ? 'sandboxPending' : 'pending'
+export const validOrder = (id) => typeof id === 'string' && /^cl_[a-f0-9]{32}$/.test(id)
+
+export async function orderFor({ db, mode, request }, uid, { plan, phone }, now = Date.now()) {
   const product = planFor(plan)
   requireThat(product, 400, 'Unknown plan.')
+  const sandbox = mode === 'sandbox'
+  const mobile = sandbox ? '9999999999' : phone
+  requireThat(typeof mobile === 'string' && /^[6-9]\d{9}$/.test(mobile), 400, 'Enter a 10-digit mobile number.')
   const member = db.collection('members').doc(uid)
   const profile = (await member.get()).data()
   requireThat(profile, 403, 'Sign in again before paying.')
-  requireThat(!membership(profile, now), 409, 'Your membership is already active.')
-  // Reuse an unpaid order for retries. Never accept a client-supplied price.
-  const pending = profile.pending
-  if (pending?.plan === plan && pending.key === key && pending.created > now - 15 * 60000) {
-    const saved = (await db.collection('orders').doc(pending.id).get()).data()
-    if (saved?.uid === uid && saved.status === 'created' && saved.amount === product.amount)
-      return { id: pending.id, amount: product.amount, key, plan }
+  requireThat(sandbox || !membership(profile, now), 409, 'Your membership is already active.')
+  const field = pendingField(mode)
+  const pending = profile[field]
+  const checkout = (order) => {
+    requireThat(order.order_currency === 'INR' && order.order_amount === product.amount / 100 &&
+      order.order_status === 'ACTIVE' && !!order.payment_session_id, 409,
+      'Order unavailable. Refresh your payment status before trying again.')
+    return { id: order.order_id, amount: product.amount, plan, mode, sessionId: order.payment_session_id }
   }
-  const receipt = randomUUID()
+  // Reuse an open checkout without persisting mobile numbers or payment session tokens.
+  if (pending?.plan === plan && validOrder(pending.id) && pending.created > now - 15 * 60000) {
+    const saved = (await db.collection('orders').doc(pending.id).get()).data()
+    if (saved?.uid === uid && saved.mode === mode && saved.status === 'created' && saved.plan === plan) {
+      const existing = await request('orders/' + pending.id)
+      requireThat(existing.order_id === pending.id && existing.order_status !== 'PAID',
+        409, 'Payment received. Refresh your payment status.')
+      if (existing.order_status === 'ACTIVE' && existing.customer_details?.customer_phone === mobile)
+        return checkout(existing)
+    }
+  }
+  const id = 'cl_' + randomUUID().replaceAll('-', '')
   const order = await request('orders', {
-    amount: product.amount,
-    currency: 'INR',
-    receipt,
-    partial_payment: false,
+    order_id: id,
+    order_amount: product.amount / 100,
+    order_currency: 'INR',
+    customer_details: {
+      customer_id: createHash('sha256').update(uid).digest('hex').slice(0, 32),
+      customer_phone: mobile,
+    },
+    order_meta: { payment_methods: 'upi' },
+    order_note: 'CodeLens ' + product.name + ' for ' + product.months + ' months',
   })
-  requireThat(
-    /^order_[a-zA-Z0-9]+$/.test(order.id) && order.currency === 'INR' && order.amount === product.amount,
-    502,
-    'Order creation failed.',
-  )
-  const data = { uid, plan, amount: order.amount, key, status: 'created', created: now, receipt }
+  requireThat(order.order_id === id, 502, 'Order creation failed.')
+  const result = checkout(order)
   const batch = db.batch()
-  batch.create(db.collection('orders').doc(order.id), data)
-  batch.update(member, { pending: { plan, key, id: order.id, created: now } })
+  batch.create(db.collection('orders').doc(id), {
+    uid, plan, amount: product.amount, mode, status: 'created', created: now,
+  })
+  batch.update(member, { [field]: { plan, id, created: now } })
   await batch.commit()
-  return { id: order.id, amount: product.amount, key, plan }
+  return result
 }
 
 export async function reconcile(
-  db,
-  request,
-  { orderId, paymentId, uid, key, now = Date.now(), dispute = false },
+  { db, request, mode },
+  { orderId, uid, now = Date.now(), reversalId },
 ) {
-  requireThat(
-    /^order_[a-zA-Z0-9]+$/.test(orderId) && /^pay_[a-zA-Z0-9]+$/.test(paymentId),
-    400,
-    'Invalid payment reference.',
-  )
+  requireThat(validOrder(orderId), 400, 'Invalid payment reference.')
   const ref = db.collection('orders').doc(orderId)
   const order = (await ref.get()).data()
-  if (!order && !uid) return { ignored: true }
+  if (!uid && order?.mode !== mode) return { ignored: true }
+  requireThat(order && (!uid || order.uid === uid) && order.mode === mode,
+    403, 'This order does not match your account.')
+  if (order.status === 'revoked') return { revoked: true }
+  const path = 'orders/' + orderId
+  const [remote, attempts] = await Promise.all([request(path), request(path + '/payments')])
+  const payment = attempts.find((p) => p.payment_status === 'SUCCESS' && p.is_captured === true)
+  if (remote.order_status !== 'PAID' || !payment) return { pending: true }
+  const paymentId = String(payment.cf_payment_id)
   requireThat(
-    order && (!uid || order.uid === uid) && order.key === key,
-    403,
-    'This order does not match your account.',
+    remote.order_id === orderId && payment.order_id === orderId && /^\d+$/.test(paymentId) &&
+      remote.order_currency === 'INR' && payment.payment_currency === 'INR' &&
+      payment.payment_amount === order.amount / 100 && remote.order_amount === payment.payment_amount &&
+      order.amount === planFor(order.plan)?.amount && payment.payment_group === 'upi',
+    409, 'Payment details do not match the order.',
   )
-  const payment = await request('payments/' + paymentId)
-  requireThat(
-    payment.id === paymentId &&
-      payment.order_id === orderId &&
-      payment.currency === 'INR' &&
-      payment.amount === order.amount &&
-      payment.amount === planFor(order.plan)?.amount &&
-      payment.method === 'upi',
-    409,
-    'Payment details do not match the order.',
-  )
-  const revoked = dispute || payment.status === 'refunded' || payment.amount_refunded > 0
-  if (!revoked && (payment.status !== 'captured' || payment.captured !== true)) return { pending: true }
+  const revoked = reversalId !== undefined
+  if (revoked && paymentId !== reversalId) return { ignored: true }
   const member = db.collection('members').doc(order.uid)
   return db.runTransaction(async (tx) => {
     const current = (await tx.get(ref)).data()
     const user = (await tx.get(member)).data()
     if (current.status === 'revoked') return { revoked: true }
+    // A sandbox transaction can only mark a test order. Never change live entitlements.
+    if (mode === 'sandbox') {
+      tx.update(ref, { status: revoked ? 'revoked' : 'tested', paymentId })
+      if (user.sandboxPending?.id === orderId) tx.update(member, { sandboxPending: null })
+      return revoked ? { revoked: true } : { tested: true }
+    }
     if (revoked) {
       if (current.paymentId && current.paymentId !== paymentId) return { ignored: true }
       tx.update(ref, { status: 'revoked', paymentId, revokedAt: now })
@@ -155,7 +187,7 @@ export async function reconcile(
     ]
     const subscription = terms(purchases)
     tx.update(ref, { status: 'paid', paymentId, confirmedAt: now, start, end })
-    tx.update(member, { subscription, purchases, pending: null })
+    tx.update(member, { subscription, purchases, ...(user.pending?.id === orderId && { pending: null }) })
     return { subscription: membership({ subscription }, now) }
   })
 }

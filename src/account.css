@@ -269,3 +269,19 @@ button.googleSign:hover:not(:disabled) {
     gap: 3px;
   }
 }
+.checkoutPhone {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+.checkoutPhone input {
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  min-width: 0;
+}

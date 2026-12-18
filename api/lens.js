@@ -3,7 +3,7 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { getAuth } from 'firebase-admin/auth'
 import { readFileSync } from 'node:fs'
 import { handle } from '../server/service.js'
-import { gateway } from '../server/billing.js'
+import { cashfreeConfig } from '../server/billing.js'
 
 import { webConfig, parseServiceAccount } from '../server/firebase-config.js'
 
@@ -25,19 +25,12 @@ function setup() {
     console.error('Firebase Admin initialization:', problem)
     return { config, problem }
   }
-  // Keep live checkout on production and test checkout in a separate environment.
-  const expected = env.VERCEL_ENV === 'production' ? 'rzp_live_' : 'rzp_test_'
-  const key = env.RAZORPAY_KEY_ID?.startsWith(expected) ? env.RAZORPAY_KEY_ID : null
-  const secret = env.RAZORPAY_KEY_SECRET
   return {
     db: getFirestore(app),
     auth: getAuth(app),
     config,
     owner: env.OWNER_FIREBASE_UID,
-    key,
-    secret,
-    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET,
-    request: gateway(key, secret),
+    ...cashfreeConfig(env),
     recorder: () => readFileSync(process.cwd() + '/src/debug/Recorder.java', 'utf8'),
   }
 }

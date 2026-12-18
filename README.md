@@ -10,7 +10,7 @@ The screenshot uses a simulated account. [See the checkout screen with test data
 
 Everyone can run Java for free. **Pro** costs ₹9 for 2 calendar months and **Max** costs ₹49 for 12 calendar months. Both enable the full visual debugger. Access ends automatically without recurring charges. The owner also has debugger access.
 
-[Connect Firebase, Vercel and Razorpay](SETUP.md) to enable Google sign-in, user counts, the owner directory and UPI payments. A deployment without credentials only offers free Java execution. Production uses live Razorpay keys. Use a separate Firebase project with test keys for previews.
+[Connect Firebase, Vercel and Cashfree](SETUP.md) to enable Google sign-in, user counts, the owner directory and UPI payments. A deployment without credentials only offers free Java execution. Use sandbox mode for a private checkout test. Only an explicitly configured production deployment can activate real purchases.
 
 ## Use the debugger
 
@@ -59,7 +59,7 @@ npm run test:java
 npm run test:browser
 ```
 
-The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks 8 additional programs and 11 example recordings. `test:browser` runs a separate test build with a simulated Google account and checkout, while exercising the real Java compiler and UI. With Firebase CLI and its required Java runtime installed, run `npm run test:firebase` to exercise real local Auth and Firestore emulators with a simulated Razorpay API. No real charges are made.
+The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks 8 additional programs and 11 example recordings. `test:browser` runs a separate test build with a simulated Google account and checkout, while exercising the real Java compiler and UI. With Firebase CLI and its required Java runtime installed, run `npm run test:firebase` to exercise real local Auth and Firestore emulators with a simulated Cashfree API. No real charges are made.
 
 ## How it works
 

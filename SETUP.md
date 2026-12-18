@@ -1,10 +1,10 @@
 # Launch CodeLens
 
-The editor and free Java runner work immediately. To switch on the other features you need a Google account, a Firebase project and a verified Razorpay merchant account. A Firebase project is the workspace that holds sign-ins and the private database.
+The editor and free Java runner work immediately. To switch on the other features you need a Google account, a Firebase project and a verified Cashfree merchant account. A Firebase project is the workspace that holds sign-ins and the private database.
 
 ## 1. Get the website address
 
-Import **sathwik-0910/codeLens** at [Vercel](https://vercel.com/new) and choose **Deploy**. Use the repository root and the existing build settings. Copy the stable production domain. No compiler server is needed. For initial testing, use a separate Vercel preview with its own Firebase project and Razorpay test credentials.
+Import **sathwik-0910/codeLens** at [Vercel](https://vercel.com/new) and choose **Deploy**. Use the repository root and the existing build settings. Copy the stable production domain. No compiler server is needed. You can test checkout privately on the stable domain using sandbox mode.
 
 ## 2. Connect Google sign-in
 
@@ -22,7 +22,7 @@ Open the CodeLens project on Vercel. Under Settings → [Environment Variables](
 | FIREBASE_WEB_APP_ID | Web configuration `appId` |
 | FIREBASE_SERVICE_ACCOUNT_JSON | Entire contents of the downloaded service account JSON, including the braces. Mark sensitive. |
 
-Never paste private keys into chat, source files, or variables starting with VITE_. Only the public Firebase web settings and the checkout key ID are sent to the browser.
+Never paste private keys into chat, source files, or variables starting with VITE_. The browser receives public Firebase settings and an order-specific Cashfree checkout session. Both Cashfree credentials stay on the server.
 
 ## 3. Make yourself the owner
 
@@ -32,25 +32,35 @@ View registered email addresses, sign-in providers and last sign-in times in [Fi
 
 The number on the site counts unique Google accounts registered through CodeLens, including the owner. It excludes anonymous visitors. On small screens the count is in the account and plan dialogs. Only the owner can view names, emails, first registration, last sign-in and current plan details for other users through the app. The server never needs a Google password. The database also stores order references, payment IDs and subscription dates. Review the site's privacy notice, support contact, cancellation and refund policies before accepting real payments.
 
-## 4. Connect UPI checkout
+## 4. Test Cashfree without charging anyone
 
-1. Activate your merchant account at [Razorpay](https://dashboard.razorpay.com/). Complete verification, register your settlement bank account, enable UPI and configure automatic capture. No personal UPI ID goes into the website. [Settlement goes to your registered bank account](https://razorpay.com/pricing/). Fees may apply. Customers see the merchant details provided by the payment service.
-2. Generate [API keys](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/). Use test mode in preview and live mode in production. Use different Firebase databases for these environments so test purchases cannot grant production access.
-3. Configure a [webhook](https://razorpay.com/docs/payments/dashboard/account-settings/webhooks/) pointing to `https://YOUR-DOMAIN/api/lens?action=webhook`. Replace YOUR-DOMAIN with the actual hostname. It must be reachable by Razorpay without a Vercel sign-in page. Use a long, randomly generated webhook secret distinct from the API secret. Select `payment.captured`, `order.paid`, `refund.processed` and `payment.dispute.created`.
-4. Add the following environment variables on Vercel and redeploy.
+In the [Cashfree dashboard](https://merchant.cashfree.com/merchants/landing), open **Payment Gateway → Try Test Environment** or **Switch to Test**. Confirm the test banner. Under **Developers → API Keys**, get the test **App ID** and **Secret Key** for Payment Gateway. [Cashfree credentials guide](https://www.cashfree.com/docs/api-reference/authentication).
 
-| Variable | Value |
+In Vercel, select **code-lens → Settings → Environment Variables**. Use the Production scope for the stable site. The payment mode below keeps Cashfree in its sandbox even on this deployment. Keep all existing Firebase variables.
+
+| Variable | Test value |
 | --- | --- |
-| RAZORPAY_KEY_ID | Live key ID on Production, test key ID on Preview or local |
-| RAZORPAY_KEY_SECRET | Matching API secret, marked sensitive |
-| RAZORPAY_WEBHOOK_SECRET | Webhook secret from step 3, marked sensitive |
+| CASHFREE_MODE | `sandbox` |
+| CASHFREE_APP_ID | Cashfree Payment Gateway test App ID |
+| CASHFREE_SECRET_KEY | Matching test Secret Key, marked sensitive |
+| CASHFREE_TEST_UID | Your Firebase User UID. Optional if OWNER_FIREBASE_UID is already your UID. |
 
-## 5. Verify before launch
+Redeploy the current main branch. Sign in with the chosen Google account and click **Test plans**. The test button uses a simulated phone number. Other users cannot create test orders. Sandbox orders never update paid access.
 
-Use a regular, non-owner Google account on the test site. Run a Java snippet for free and select Debug. Check both prices, cancel once and verify that no subscription starts. Complete a test payment and confirm the expiry under My account. Test the webhook delivery and check for a 200 response in the dashboard. Test a refund. For local development use untracked `.env.local` with test credentials and restart Vite. Keep development servers private.
+Under **Developers → Webhooks** in the Cashfree test environment, add the public endpoint below. Choose version **2025-01-01** and enable successful payments, refund status, auto-refunds and dispute creation as available. Use the same domain as the checkout. The handler uses the Cashfree Secret Key to validate the raw webhook body and timestamp. No separate webhook secret is needed. [Webhook guide](https://www.cashfree.com/docs/payments/online/webhooks/overview).
 
-[Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) shows a gateway-generated [QR on desktop and supported UPI apps on mobile](https://razorpay.com/docs/payments/payment-methods/upi/upi-intent/). App choices vary by browser and device. Check the live merchant name, QR and available apps on your own devices before launch. Razorpay test checkout may simulate the flow.
+```text
+https://code-lens-vert-alpha.vercel.app/api/lens?action=webhook
+```
 
-CodeLens validates the signed result or [signed webhook](https://razorpay.com/docs/webhooks/validate-test/) and fetches the payment from Razorpay. Access requires a captured UPI payment in INR for the exact price and order. Retried confirmations grant the term once. If a page closes, the webhook can activate access. Use **Refresh payment status** before attempting a second payment. Review unresolved orders in the merchant dashboard. Refunds, including partial refunds, and opened disputes revoke the corresponding term. Disputes resolved in your favor require manual review.
+Simulate success for Pro (₹9 for 2 months) and Max (₹49 for 12 months). Check **Test payment verified** in CodeLens and a successful webhook delivery in Cashfree. Try closing checkout without paying too. No test should create a real plan. Keep the test keys private.
+
+## 5. Before accepting real payments
+
+1. Finish merchant verification and any video KYC requested in the dashboard. Publish accurate Contact Us, Terms and Conditions, Refunds and Cancellations pages, service descriptions and INR prices. Review the privacy notice and support address. Obtain [domain approval](https://www.cashfree.com/docs/payments/online/go-live/whitelist) for your HTTPS website under Developers → Whitelisting. Some subdomains may require review.
+2. After activation, switch Cashfree to Production. Configure the same webhook in that environment. Replace the two Vercel keys with matching live Payment Gateway keys, set CASHFREE_MODE to `production` and redeploy together. Only Vercel Production accepts this mode. Recheck the webhook and delivery logs after redeploying.
+3. Check checkout from a regular Google account. The owner already has debugger access. The mobile number goes to Cashfree for the order and is not saved in the CodeLens database. Cashfree shows supported UPI options depending on device and merchant settings. Settlement goes to the verified bank account.
+
+The server verifies the order, amount, INR currency and captured UPI payment directly with Cashfree. A signed notification can activate a plan after the browser closes. Repeated deliveries grant a term only once. Use **Refresh payment status** before paying again. Successful refund and dispute creation notifications revoke the matching purchase. Review disputed transactions and missed notifications in the merchant dashboard.
 
 A term starts at server confirmation. Expiry uses calendar months in India with the last valid day for shorter months. There is no auto-renewal. The server checks access before providing the recorder for each new trace. Java execution stays in the browser, so previously delivered recordings or files cannot be remotely erased.
