@@ -1,6 +1,6 @@
 # CodeLens
 
-A dark Java editor and visual debugger for learning data structures. Run a program to see its full output, then step through each statement at your own pace. Code, standard input, and traces stay in your browser unless you choose to share them in a report.
+A dark Java and C++ editor and visual debugger for learning data structures. Run a program to see its full output, then step through each statement at your own pace. Code, standard input, and traces stay in your browser unless you choose to share them in a report.
 
 ![CodeLens showing the third pass through a loop and the full console output](docs/workspace.png)
 
@@ -8,21 +8,22 @@ The screenshot uses a simulated account. [See the checkout screen with test data
 
 ## Plans and setup
 
-Everyone can run Java for free. **Pro** costs ₹9 for 2 calendar months and **Max** costs ₹49 for 12 calendar months. Both enable the full visual debugger. Access ends automatically without recurring charges. The owner also has debugger access.
+Everyone can run Java and C++ for free. **Pro** costs ₹9 for 2 calendar months and **Max** costs ₹49 for 12 calendar months. Both enable the full visual debugger. Access ends automatically without recurring charges. The owner also has debugger access.
 
 [Set up Firebase and payments](SETUP.md) for sign-in, the owner directory and optional checkout. Manual UPI is off by default. With manual checkout enabled, buyers submit a bank reference, and the owner checks the credit under **My account → Payment approvals**. Cashfree remains available as an alternative with its own private sandbox. Both paths use the same subscription and expiry logic.
 
 ## Use the debugger
 
+- Pick **Java** or **C++** next to the file name. Each language keeps its own draft, input, and history. For C++, use one source file with `int main()`. Enter standard input before pressing Run. The compiler loads on the first C++ run (about 29 MB).
 - Paste Java statements or one complete source file with a conventional `public static void main(String[] args)` method. The active draft and input are saved locally. Restore resets the workspace to the sample array after confirmation.
-- Open **History** in the editor toolbar to search previous runs by Java code or class name. Preview a version, then restore it to the editor with its input. The last 30 distinct programs and inputs are stored in this browser, separately for guests and each signed-in account. Code history is local to the browser profile, so avoid entering secrets on a shared device. Delete individual versions or clear history from the dialog.
+- Open **History** in the editor toolbar to search previous runs by source code or file name. Preview a version, then restore it to the editor with its input. The last 30 distinct programs and inputs are stored in this browser, separately for guests and each signed-in account. Code history is local to the browser profile, so avoid entering secrets on a shared device. Delete individual versions or clear history from the dialog.
 - When the program uses `System.in`, **Input** appears beside **Output** below the editor. Enter data before running. Fixed-count scanner loops can display an input hint. The Java program decides how many values it actually consumes.
 - **Run** displays the complete output. On a paid account it also records the program and pauses at step 1. **Debug** starts the visualizer at step 1, reusing a successful recording when possible. Each print step highlights the matching text. Use Ctrl or Cmd + Enter to run and add Shift to debug.
 - Click a loop summary to jump to its first pass. Numbered buttons jump to individual iterations. A failing condition appears as a separate line step and adds no extra pass. Use the arrows, slider, or automatic playback for individual statements, or click a line number to jump to its next recorded visit.
 - The highlighted line shows the statement that just executed. Conditions show their Boolean result. Return, break, continue and throw statements are marked before control transfers. Multiple statements on one line can create several steps.
 - Each variable in the current method has its own box or diagram. New values fill free space while earlier boxes keep their positions. Labels mark newly created, changed and read values. Click a **Variables** row to find a box, or expand the visualizer to see more at once. **Call stack** shows active method names during recursion.
-- **Report** keeps your description in this tab while you work. **Send by email** asks your default email app to open a draft. Gmail and Outlook links are available if no app opens. Check the box to include your Java code, input, step, output and errors. For long reports use **Copy report** to paste the complete text. Review your email before sending.
-- Download a `.java` file with the down arrow. Standard input is saved separately in browser storage. Avoid entering credentials or sensitive data.
+- **Report** keeps your description in this tab while you work. **Send by email** asks your default email app to open a draft. Gmail and Outlook links are available if no app opens. Check the box to include your code, input, step, output and errors. For long reports use **Copy report** to paste the complete text. Review your email before sending.
+- Download a `.java` or `.cpp` file with the down arrow. Standard input is saved separately in browser storage. Avoid entering credentials or sensitive data.
 
 ## Supported views
 
@@ -49,7 +50,7 @@ npm ci
 npm run dev
 ```
 
-The predev and prebuild scripts copy the pinned [LiveCodes Java WASM](https://github.com/live-codes/java) distribution and notices into the ignored `public/java` directory. The production bundle serves the compiler and all fonts directly. A JDK is unnecessary on the host.
+The predev and prebuild scripts copy the pinned [LiveCodes Java WASM](https://github.com/live-codes/java) distribution and notices into the ignored `public/java` directory. They also copy Clang and its notices into `public/cpp`. The production bundle serves both compilers and all fonts directly. A JDK is unnecessary on the host.
 
 ## Testing
 
@@ -59,7 +60,7 @@ npm run test:java
 npm run test:browser
 ```
 
-The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks 8 additional programs and 11 example recordings. `test:browser` runs a separate test build with a simulated Google account and checkout, while exercising the real Java compiler and UI. With Firebase CLI and its required Java runtime installed, run `npm run test:firebase` to exercise real local Auth and Firestore emulators with a simulated Cashfree API. No real charges are made.
+The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks 8 additional programs and 11 example recordings. `test:browser` runs a separate test build with a simulated Google account and checkout, while exercising the real Java and C++ compilers and UI. With Firebase CLI and its required Java runtime installed, run `npm run test:firebase` to exercise real local Auth and Firestore emulators with a simulated Cashfree API. No real charges are made.
 
 ## How it works
 
@@ -70,8 +71,10 @@ The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium ex
 
 ## Limits
 
+C++ runs inside a browser worker using Clang and WebAssembly. The step recorder handles common local variables, initialized arrays, vectors, numeric stacks and queues, maps, functions and loops. Some C++ features, including custom object layouts, pointers, macros and complex control flow, have limited or no visualization. If the instrumented version fails to compile, CodeLens retries the original source and reports that the trace is unavailable. Use small single-file console programs without system dependencies.
+
 This is a teaching tool with a subset of the Java class library. It targets small single-file programs. No Maven or Gradle dependencies, native libraries, interactive terminal, GUI, or full JVM debugging are provided. Source instrumentation can miss statements in initializers, expression lambdas, complex control flow or newer syntax. The runner retries the plain program and shows a warning if only the instrumented copy fails to compile.
 
-A run has 20 seconds, including initial compiler loading. Source and input are each limited to 50,000 characters. The recorder keeps up to 800 steps or about 1.4 million serialized characters. Each step is bounded to 40 active calls, 100 references, about 400 values, 100 entries per sequence, 60 map pairs and 40 fields per object. Long strings and large structures are abbreviated. The final console displays up to 50,000 characters. The build script adds a 2 Mi-character cap per worker output channel. Avoid running untrusted or resource-intensive programs.
+Java has 20 seconds and C++ has 60 seconds, including initial compiler loading. Source and input are each limited to 50,000 characters. The Java recorder keeps up to 800 steps or about 1.4 million serialized characters. Each step is bounded to 40 active calls, 100 references, about 400 values, 100 entries per sequence, 60 map pairs and 40 fields per object. Long strings and large structures are abbreviated. The final console displays up to 50,000 characters. The Java build limits each output channel to 2 Mi characters. C++ records up to 800 steps and limits combined output in the production worker. Avoid running untrusted or resource-intensive programs.
 
 Runtime notices and source pointers ship at `/java/THIRD-PARTY-NOTICES.md` with the deployed site. The Java worker needs WebAssembly and dynamic JavaScript bindings, reflected in the project's security policy.

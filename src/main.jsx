@@ -9,7 +9,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   CircleHelp,
-  Coffee,
   Copy,
   Download,
   Flag,
@@ -38,7 +37,7 @@ import Editor from './Editor'
 import HistoryDialog from './HistoryDialog'
 import { historyKey, saveExecution } from './history'
 import { useAccount } from './account.js'
-import { AccountButtons, AccountDialog } from './Account.jsx'
+import { AccountButtons, AccountDialog, PlanPreview } from './Account.jsx'
 import Diagram, { StepCue } from './Diagram'
 import { changed, diagramKind, explain, names, pick, summary } from './debug/model'
 import { planMemory } from './debug/layout'
@@ -46,7 +45,7 @@ import { REPORT_EMAIL, reportLinks } from './report'
 import { timeline, inputHint, inputError } from './debug/timeline'
 import Loops from './Loops'
 import { run, stop } from './debug/runner'
-import { array as starter } from './samples.json'
+import { array as javaStarter } from './samples.json'
 
 function read(key, defaultValue) {
   try {
@@ -117,7 +116,7 @@ function Help({ close }) {
           entering secrets on shared devices.
         </p>
         <p>
-          Write Java statements directly, or use one file with a{' '}
+          For C++ use one file with <code>int main()</code> and enter standard input below. For Java, write statements directly, or use one file with a{' '}
           <code>public static void main(String[] args)</code> method. Enter values for{' '}
           <code>System.in</code> below the editor. Use spaces or new lines between numbers.
         </p>
@@ -147,11 +146,15 @@ function Help({ close }) {
         </div>
         <p className="muted">
           Code and input stay in this browser unless you include them in a report. Drafts are saved
-          locally when storage is available. Java runs via javac and TeaVM with a subset of the JDK. Use
-          a recent browser with WasmGC. Traces hold up to 800 steps. Runs stop after 20 seconds.
+          locally when storage is available. Java uses javac and TeaVM with a subset of the JDK.
+          C++ uses Clang and downloads about 29 MB on first run. Use a recent browser with WasmGC.
+          Traces hold up to 800 steps. Java has a 20-second timeout and C++ has 60 seconds.
         </p>
         <a href="/java/THIRD-PARTY-NOTICES.md" target="_blank" rel="noreferrer">
-          Runtime notices ↗
+          Java notices ↗
+        </a>{' · '}
+        <a href="/cpp/THIRD-PARTY-NOTICES.md" target="_blank" rel="noreferrer">
+          C++ notices ↗
         </a>
       </article>
     </dialog>
@@ -259,7 +262,7 @@ function ReportDialog({ open, close, snapshot }) {
               setCopyState('')
             }}
           />
-          <span>Include Java code, input, step, output and errors</span>
+          <span>Include code, input, step, output and errors</span>
         </label>
         {links.shortened && (
           <p role="status">
@@ -303,14 +306,37 @@ function ReportDialog({ open, close, snapshot }) {
   )
 }
 
+const cppStarter = {
+  source: `#include <iostream>
+using namespace std;
+
+int main() {
+    int values[] = {4, 7, 2, 9, 5};
+    int sum = 0;
+
+    for (int i = 0; i < 5; ++i) {
+        sum += values[i];
+        cout << sum << '\\n';
+    }
+    return 0;
+}`,
+  input: '',
+}
+function loadDraft(language) {
+  return language === 'cpp'
+    ? read('program.cpp', cppStarter)
+    : read('program', read(read('example', 'stack'), { source: javaStarter.source, input: javaStarter.input }))
+}
+
 function Workspace({ fontSize, resize, help, report, snapshotRef }) {
-  const [draft, setDraft] = useState(() =>
-    read('program', read(read('example', 'stack'), { source: starter.source, input: starter.input })),
-  )
+  const [language, setLanguage] = useState(() => read('language', 'java') === 'cpp' ? 'cpp' : 'java')
+  const cpp = language === 'cpp'
+  const starter = cpp ? cppStarter : javaStarter
+  const [draft, setDraft] = useState(() => loadDraft(language))
   const { source, input } = draft
   const account = useAccount()
   const [historyOpen, setHistoryOpen] = useState(false)
-  const storageKey = historyKey(account.user?.uid)
+  const storageKey = historyKey(account.user?.uid) + (cpp ? '.cpp' : '')
   const baseline = starter
   const original = baseline?.source === source && baseline?.input === input
   const [recording, setTrace] = useState(null)
@@ -327,6 +353,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   }, [account.active, account.user?.uid])
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState('')
+  const stopped = useRef(false)
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
   const [selected, setSelected] = useState('')
@@ -337,7 +364,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   const [confirming, setConfirming] = useState(false)
   const outputEl = useRef()
   const inputEl = useRef()
-  const hint = useMemo(() => inputHint(source), [source])
+  const hint = useMemo(() => cpp ? { label: 'stdin' } : inputHint(source), [source, cpp])
   const visits = useMemo(() => timeline(trace?.frames ?? []), [trace])
   const memory = useMemo(() => planMemory(trace?.frames ?? []), [trace])[index]
   const follow = useMemo(() => {
@@ -355,9 +382,9 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   const output = trace?.output ?? ''
   const from = prior?.outputLength ?? 0,
     to = frame?.outputLength ?? 0
-  const error = inputError(trace?.error, hint, input)
-  const problemLine = Number(error?.match(/\.java:(\d+)/)?.[1])
-  const file =
+  const error = cpp ? trace?.error : inputError(trace?.error, hint, input)
+  const problemLine = Number(error?.match(/\.(?:java|cpp):(\d+)/)?.[1])
+  const file = cpp ? 'main.cpp' :
     (source.match(/\bpublic\s+(?:(?:final|abstract)\s+)?class\s+(\w+)/)?.[1] || 'Main') + '.java'
   const note = explain(source, frame, memory?.previous, output, prior)
   const printed = to > from && from < output.length
@@ -368,7 +395,20 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     setTrace(null)
     setIndex(0)
     setConfirming(false)
-    save('program', next)
+    save(cpp ? 'program.cpp' : 'program', next)
+  }
+  function changeLanguage(next) {
+    if (busy || next === language) return
+    save('language', next)
+    setLanguage(next)
+    setDraft(loadDraft(next))
+    setRevision(x => x + 1)
+    setPlaying(false)
+    setTrace(null)
+    setIndex(0)
+    setConfirming(false)
+    setSelected('')
+    setPanel('vars')
   }
   function restore(program = { source: starter.source, input: starter.input }) {
     update(program)
@@ -404,19 +444,21 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
       setIndex(0)
       return
     }
+    stopped.current = false
     setBusy('Starting')
     setTrace(null)
     setIndex(0)
     try {
-      const recorder = account.active ? await account.recorder() : null
-      const result = await run(source, input, setBusy, recorder ? mode : 'plain', recorder)
+      const recorder = account.active ? await account.recorder(language) : null
+      if (stopped.current) throw new Error('Execution stopped.')
+      const result = await run(source, input, setBusy, recorder ? mode : 'plain', recorder, language)
       remember(!!result.error)
       if (recorder) result.uid = account.user.uid
       setIndex(0)
       setTrace(result)
       if (inputError(result.error, hint, input) !== result.error) inputEl.current?.focus()
     } catch (e) {
-      setTrace({ frames: [], output: '', error: e.message || 'Could not run Java in this browser.' })
+      setTrace({ frames: [], output: '', error: e.message || 'Could not run the program in this browser.' })
     } finally {
       setBusy('')
     }
@@ -488,6 +530,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   const reset = expanded === 'visual'
   const active = trace?.frames?.length > 0 && !busy
   snapshotRef.current = {
+    language,
     source,
     input,
     output,
@@ -499,11 +542,10 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
     <main>
       <header className="topbar">
         <div className="brand">
-          <img src="/symbol.svg" alt="" />
+          <span className="loopLogo"><img src="/codenloop.jpg" alt="Codenloop" /></span>
           CodeLens
         </div>
-        <span className="divide" />
-        <span className="language">Java</span>
+
         <div className="spacer" />
         <AccountButtons account={account} />
         <button
@@ -529,7 +571,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
         </Tool>
         <span className="divide hideSmall" />
         {busy ? (
-          <button className="stop" onClick={stop}>
+          <button className="stop" onClick={() => { stopped.current = true; stop() }}>
             <Square fill="currentColor" size={13} /> Stop
           </button>
         ) : (
@@ -544,7 +586,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             </button>
             <button
               className="run"
-              title={account.active ? 'Run and pause at Step 1 (Ctrl+Enter)' : 'Run Java (Ctrl+Enter)'}
+              title={account.active ? 'Run and pause at Step 1 (Ctrl+Enter)' : 'Run (Ctrl+Enter)'}
               onClick={() => execute('run')}
             >
               <Play fill="currentColor" size={14} />
@@ -556,7 +598,11 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
       <div className={'layout ' + (reset ? 'onlyVisual' : '')}>
         <section className="leftPanel">
           <div className="bar file">
-            <Coffee className="coffee" size={17} />
+            <select className="langSwitch" aria-label="Language" value={language}
+              disabled={!!busy} onChange={e => changeLanguage(e.target.value)}>
+              <option value="java">Java</option>
+              <option value="cpp">C++</option>
+            </select>
             <strong>{file}</strong>
             <div className="spacer" />
             {confirming ? (
@@ -598,7 +644,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
                 >
                   <RotateCcw />
                 </Tool>
-                <Tool title="Download Java file" onClick={download}>
+                <Tool title={cpp ? 'Download C++ file' : 'Download Java file'} onClick={download}>
                   <Download />
                 </Tool>
               </>
@@ -606,6 +652,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
           </div>
           <Editor
             key={revision}
+            language={language}
             source={source}
             line={frame?.line || problemLine}
             busy={!!busy}
@@ -711,6 +758,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
           <div className="stage">
             {!account.active && (
               <div className="lockedViz">
+                <PlanPreview account={account} ran={!!trace && !error} />
                 <small>Example · 5 + 6 = 11</small>
                 <div className="exampleBoxes" aria-label="Example variable boxes">
                   <span>
@@ -725,7 +773,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
                 </div>
                 <strong>Watch each line run</strong>
                 <p>
-                  Run Java for free. See variables, loops and data structures change with Pro or Max.
+                  Run Java and C++ for free. Step through loops and watch each value change with Pro or Max.
                 </p>
                 <button className="payBtn" onClick={() => account.show('plans')}>
                   View plans
@@ -750,7 +798,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
                     </>
                   ) : (
                     <span className="muted">
-                      {busy ? 'Waiting for Java…' : error ? 'Check the output panel.' : note}
+                      {busy ? 'Running program…' : error ? 'Check the output panel.' : note}
                     </span>
                   )}
                 </div>
@@ -873,6 +921,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
         <HistoryDialog
           key={storageKey}
           storageKey={storageKey}
+          language={language}
           signedIn={!!account.user}
           onClose={() => setHistoryOpen(false)}
           onRestore={restore}

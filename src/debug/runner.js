@@ -1,17 +1,45 @@
 import { instrument, decode } from './instrument.js'
 
+let cppWorker
+function runCpp(source, input, token, recorder, onStatus) {
+  onStatus(cppWorker ? 'Compiling C++' : 'Loading C++')
+  cppWorker ??= new Worker(new URL('./cpp.worker.js', import.meta.url), { type: 'module' })
+  return new Promise((resolve, reject) => {
+    function fail(message) {
+      clearTimeout(timer)
+      cppWorker.terminate()
+      cppWorker = null
+      cancelPending = null
+      reject(new Error(message))
+    }
+    const timer = setTimeout(() => fail('C++ timed out. Check your connection and loops.'), 60000)
+    cancelPending = () => fail('Execution stopped.')
+    cppWorker.onerror = () => fail('C++ did not load. Reload the page to retry.')
+    cppWorker.onmessage = ({ data }) => {
+      if (data.status) return onStatus(data.status)
+      if (data.error) return fail(data.error)
+      clearTimeout(timer)
+      cancelPending = null
+      cppWorker.onmessage = cppWorker.onerror = null
+      resolve(data.result)
+    }
+    cppWorker.postMessage({ source, input, token, recorder })
+  })
+}
+
 let runtime
 let cancelPending
 
 export function stop() {
   cancelPending?.()
 }
-export async function run(source, input, onStatus, mode = 'plain', recorder) {
-  if (!source.trim()) throw new Error('Enter a Java program first.')
+export async function run(source, input, onStatus, mode = 'plain', recorder, language = 'java') {
+  if (!source.trim()) throw new Error('Enter a program first.')
   if (source.length > 50000 || input.length > 50000)
     throw new Error('Limit code and input to 50,000 characters each.')
   if (mode !== 'plain' && !recorder) throw new Error('Sign in to unlock visual debugging.')
   const token = '@@codelens' + crypto.randomUUID() + '@@'
+  if (language === 'cpp') return runCpp(source, input, token, mode === 'plain' ? null : recorder, onStatus)
   const { debug, plain, mainClass, sites } = instrument(source, recorder, token)
   if (!window.JavaWasm) throw new Error('Java did not load. Reload the page to retry.')
   const controller = new AbortController()

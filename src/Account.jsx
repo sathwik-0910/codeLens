@@ -36,9 +36,9 @@ function Count({ value }) {
 export function AccountButtons({ account: a }) {
   return (
     <div className="accountbar">
-      <Count value={a.info.count} />
       <button className="planButton" onClick={() => a.show('plans')}>
         {a.session?.sandbox ? 'Test plans' : a.session?.admin ? 'Owner' : plans[a.session?.subscription?.plan]?.name || 'Plans'}
+        {a.session?.subscription && <span className="expires">Expires {date(a.session.subscription.end).split(',')[0]}</span>}
       </button>
       <button
         className="userButton"
@@ -54,11 +54,22 @@ export function AccountButtons({ account: a }) {
 function Directory({ a }) {
   return (
     <>
-      <p>Registered Google accounts · Visible only to you</p>
+      <div className="directoryControls">
+        <button aria-pressed={a.members?.activeOnly} disabled={!!a.busy} onClick={() => a.list(null, true)}>Active</button>
+        <button aria-pressed={!a.members?.activeOnly} disabled={!!a.busy} onClick={() => a.list(null, false)}>
+          All <Count value={a.members?.count} />
+        </button>
+        <button aria-label="Refresh users" disabled={!!a.busy} onClick={() => a.list(null, a.members?.activeOnly)}>
+          <RefreshCw size={15} />
+        </button>
+      </div>
+      <p>Active users had CodeLens open in the last 3 minutes.</p>
+      {!a.members?.members.length && <small>No users in this view.</small>}
       <div className="directory">
         {a.members?.members.map((m) => (
           <section key={m.email}>
             <b>{m.name || 'Google user'}</b>
+            {m.recent && <em className="recent">Active</em>}
             <span>{plans[m.subscription?.plan]?.name || 'Free'}</span>
             <div>{m.email}</div>
             <small>
@@ -99,7 +110,7 @@ function Login({ a }) {
       </button>
       {a.info.failed ? (
         <div className="accountNotice" role="alert">
-          The sign-in service did not load. You can still run Java for free.
+          The sign-in service did not load. You can still run Java and C++ for free.
           <button className="lowKey" onClick={() => window.location.reload()}>
             Reload and retry
           </button>
@@ -107,12 +118,12 @@ function Login({ a }) {
       ) : (
         a.info.config === null && (
           <p className="accountNotice">
-            Sign-in is unavailable until Firebase is connected. You can still run Java for free.
+            Sign-in is unavailable until Firebase is connected. You can still run Java and C++ for free.
           </p>
         )
       )}
       <small>
-        Signing in shares your Google name, email, login dates and plan with the site owner. Your Java
+        Signing in shares your Google name, email, sign-in dates, recent activity and plan with the site owner. Your
         code and input stay in this browser unless you include them in a report.
       </small>
     </>
@@ -131,7 +142,7 @@ function Pricing({ a }) {
       {!scanning && (
         <>
           <p>
-            Run Java for free. Unlock line-by-line debugging, loop playback and live data structure diagrams.
+            Step through Java and C++ line by line. Replay loops and see how your data changes.
           </p>
           <div className="priceGrid" role="group" aria-label="Choose a plan">
             {Object.entries(plans).map(([id, p]) => (
@@ -146,7 +157,9 @@ function Pricing({ a }) {
                   {a.choice === id && <Check size={16} />}
                 </span>
                 <strong>₹{p.amount / 100}</strong>
-                <small>{p.months} months</small>
+                <small>for {p.months} months</small>
+                <b className="equivalent">₹{(p.amount / 100 / p.months).toFixed(2)}/month</b>
+                {id === 'max' && <i className="bestValue">Best value</i>}
               </button>
             ))}
           </div>
@@ -194,6 +207,36 @@ function Pricing({ a }) {
     </>
   )
 }
+// Offer a preview once after a successful free run without covering the output.
+export function PlanPreview({ account: a, ran }) {
+  const [open, setOpen] = useState(false)
+  const seen = useRef(false)
+  const eligible = !a.active && (!a.user || a.session) && !a.session?.review && !a.page
+  useEffect(() => {
+    if (!eligible) { setOpen(false); return }
+    if (!ran || seen.current) return
+    seen.current = true
+    try {
+      if (sessionStorage.getItem('cl1.plansSeen')) return
+      sessionStorage.setItem('cl1.plansSeen','1')
+    } catch {}
+    setOpen(true)
+  }, [ran, eligible])
+  if (!open || !eligible || !ran) return null
+  return (
+    <aside className="planPreview" aria-label="Debugger plans">
+      <button className="tool" aria-label="Dismiss offer" onClick={() => setOpen(false)}><X size={15} /></button>
+      <strong>Explore every step</strong>
+      {Object.values(plans).map(p => (
+        <span key={p.name}>{p.name} · ₹{p.amount/100} for {p.months} months
+          <b>₹{(p.amount/100/p.months).toFixed(2)}/mo</b>
+        </span>
+      ))}
+      <button className="compare" onClick={() => a.show('plans')}>Compare plans <ArrowRight size={14}/></button>
+    </aside>
+  )
+}
+
 export function AccountDialog({ account: a }) {
   const ref = useRef()
   useEffect(() => {
@@ -222,7 +265,6 @@ export function AccountDialog({ account: a }) {
             <X size={17} />
           </button>
         </header>
-        {!dashboard && <Count value={a.info.count} />}
         {dashboard ? (
           <PaymentDashboard a={a} />
         ) : directory ? (
@@ -244,7 +286,7 @@ export function AccountDialog({ account: a }) {
                 ? 'Owner access'
                 : sub
                   ? plans[sub.plan].name + ' · Expires ' + date(sub.end)
-                  : 'Free · Java runner'}
+                  : 'Free · Java and C++ runner'}
             </p>
             {a.session?.admin && (
               <button className="payBtn" onClick={() => a.show('payments')}>

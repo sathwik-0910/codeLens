@@ -2,7 +2,7 @@
   width: auto;
   padding: 0 9px;
   gap: 6px;
-  color: var(--mint);
+  color: var(--accent);
   font-size: 12px;
 }
 .file strong {
@@ -20,7 +20,7 @@
 }
 .historyDialog header {
   gap: 9px;
-  color: var(--mint);
+  color: var(--accent);
 }
 .historyInfo {
   margin: 2px 0 16px;
@@ -36,13 +36,13 @@
 }
 .historySearch {
   background: var(--surface);
-  border: 1px solid #41494d;
+  border: 1px solid #554c67;
   padding: 8px 12px;
   border-radius: 8px;
   color: var(--sub);
 }
 .historySearch:focus-within {
-  border-color: var(--mint);
+  border-color: var(--accent);
 }
 .historySearch input {
   min-width: 0;
@@ -96,12 +96,12 @@
   grid-column: 2;
 }
 .historyEntry mark {
-  background: #29493a;
-  color: #c2ebd7;
+  background: #3b2a58;
+  color: #e0ceff;
 }
 .historyEntry small {
   font-size: 11px;
-  color: var(--mint);
+  color: var(--accent);
   font-weight: 500;
 }
 .historyDialog time {
@@ -123,7 +123,7 @@
 .historyPreview strong {
   display: block;
   margin-block: 14px 5px;
-  color: var(--mint);
+  color: var(--accent);
 }
 .historyBlank {
   text-align: center;
@@ -149,12 +149,12 @@
   color: #f4aaa6;
 }
 .restoreCode {
-  color: #10281d;
-  background: var(--mint);
+  color: #170d25;
+  background: var(--accent);
 }
 .restoreCode:hover:not(:disabled) {
-  background: #b2dec9;
-  color: #10281d;
+  background: #e0ceff;
+  color: #170d25;
 }
 @media (max-width: 940px) and (min-width: 781px), (max-width: 540px) {
   .file .historyTool span {

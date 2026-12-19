@@ -6,7 +6,7 @@ import { plans } from '../shared/plans.js'
 let auth
 async function call(action, data = {}, user = auth?.currentUser) {
   const headers = {}
-  const isPublic = action === 'public' || action === 'count'
+  const isPublic = action === 'public'
   if (!isPublic) {
     if (!user) throw new Error('Sign in with Google to continue.')
     headers.Authorization = 'Bearer ' + (await user.getIdToken())
@@ -87,31 +87,13 @@ export function useAccount() {
         })
       })
       .catch(() => {
-        if (!done) setInfo({ config: null, count: null, failed: true })
+        if (!done) setInfo({ config: null, failed: true })
       })
     return () => {
       done = true
       off?.()
     }
   }, [])
-  useEffect(() => {
-    if (!info.config) return
-    let done = false
-    const update = () =>
-      call('count')
-        .then(({ count }) => {
-          if (!done) setInfo((old) => ({ ...old, count }))
-        })
-        .catch(() => {}) // A missing counter must never block login.
-    update()
-    const interval = setInterval(() => {
-      if (!document.hidden) update()
-    }, 120000)
-    return () => {
-      done = true
-      clearInterval(interval)
-    }
-  }, [info.config, session?.uid])
   useEffect(() => {
     if (!user) return
     const update = () => {
@@ -207,9 +189,9 @@ export function useAccount() {
       }
     })
   }
-  function list(cursor) {
+  function list(cursor, activeOnly = cursor ? members?.activeOnly : true) {
     return task('Loading users…', async () => {
-      const data = await call('members', { cursor })
+      const data = await call('members', { cursor, activeOnly })
       if (!auth.currentUser || auth.currentUser.uid !== user.uid) return
       setMembers((old) => ({
         ...data,
@@ -253,9 +235,9 @@ export function useAccount() {
           setMessage('Account status updated.')
         }
       }),
-    recorder: async () => {
+    recorder: async (language) => {
       try {
-        return (await call('debug')).recorder
+        return (await call('debug', { language })).recorder
       } catch (e) {
         setSession(null)
         show('plans')

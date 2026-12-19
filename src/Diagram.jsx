@@ -52,7 +52,7 @@ function Network({ frame, value, mode }) {
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M0 0L7 3.5L0 7Z" fill="#899b97" />
+          <path d="M0 0L7 3.5L0 7Z" fill="#aa89e6" />
         </marker>
       </defs>
       {edges.map(({ a, b, tag }, i) => {
@@ -82,7 +82,7 @@ function Network({ frame, value, mode }) {
         return (
           <g key={i}>
             <path
-              stroke="#72827f"
+              stroke="#8065b0"
               d={path}
               strokeWidth={1.5}
               fill="none"
@@ -102,10 +102,10 @@ function Network({ frame, value, mode }) {
           <circle
             r={23}
             strokeWidth={1.7}
-            stroke={i === 0 ? '#9dcab5' : '#586965'}
-            fill={i === 0 ? '#2b443a' : '#212928'}
+            stroke={i === 0 ? '#cfb8ff' : '#8065b0'}
+            fill={i === 0 ? '#3b2a58' : '#252131'}
           />
-          <text textAnchor="middle" dy=".34em" fontSize={value.length > 3 ? 11 : 15} fill="#e1ece9">
+          <text textAnchor="middle" dy=".34em" fontSize={value.length > 3 ? 11 : 15} fill="#e0ceff">
             {value.length > 5 ? value.slice(0, 4) + '…' : value}
           </text>
         </g>

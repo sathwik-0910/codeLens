@@ -20,7 +20,6 @@ export async function testManual(browser, url) {
       const data = req.postDataJSON() || {}
       const send = (json) => route.fulfill({ json })
       if (action === 'public') return send({ config: { apiKey: 'fake', projectId: 'demo-test', appId: 'demo' } })
-      if (action === 'count') return send({ count: 2 })
       if (action === 'session') return send({ uid: 'buyer', admin, manual: true, now: Date.now(),
         review: admin ? null : request, subscription: !admin && request?.status === 'approved'
           ? { plan: 'pro', start: Date.now(), end: Date.now() + 3600000 } : null })
@@ -32,6 +31,11 @@ export async function testManual(browser, url) {
           note, amount: 900, email: 'buyer@example.invalid', name: 'Example Buyer',
           utr: data.utr, lastFour: data.utr.slice(-4) }
         return send(request)
+      }
+      if (admin && action === 'members') {
+        const sample = { email:'owner@example.invalid', joined:Date.now(), lastLogin:Date.now(), recent:true }
+        return send({activeOnly:data.activeOnly, count:2, members:data.activeOnly ? [sample] :
+          [sample, {...sample, email:'buyer@example.invalid', recent:false}]})
       }
       if (admin && action === 'reviewList') {
         const pending = request.status === 'pending'
@@ -47,9 +51,17 @@ export async function testManual(browser, url) {
     await page.goto(url)
     await tap(page, 'Sign in')
     await tap(page, 'Continue with Google')
-    await seen(page, admin ? 'Owner access' : 'Free · Java runner')
+    await seen(page, admin ? 'Owner access' : 'Free · Java and C++ runner')
   }
   assert.equal(await buyer.getByText('Payment approvals').count(), 0)
+  assert.equal(await buyer.getByText('View registered users').count(), 0)
+  await tap(owner, 'View registered users')
+  await seen(owner, 'owner@example.invalid')
+  assert.equal(await owner.locator('.directory section').count(), 1)
+  await owner.locator('.directoryControls button').nth(1).click()
+  await seen(owner, 'buyer@example.invalid')
+  await tap(owner, 'Close')
+  await tap(owner, 'My account')
   await tap(buyer.locator('dialog.accountDialog'), 'View plans')
   await tap(buyer, 'Pay ₹9 with UPI')
   const utr = buyer.getByLabel('UPI reference number (UTR)')

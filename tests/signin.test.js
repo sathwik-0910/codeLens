@@ -13,7 +13,7 @@ test('the Vercel entry point starts when CommonJS cannot require ESM', () => {
   assert.equal(result.status, 0, result.stderr)
 })
 
-test('the user count cannot block Firebase sign-in settings', async () => {
+test('public settings and the former count endpoint never expose user totals', async () => {
   let reads = 0
   const config = { projectId: 'demo-codelens' }
   const services = {
@@ -31,8 +31,8 @@ test('the user count cannot block Firebase sign-in settings', async () => {
   assert.deepEqual(await settings.json(), { config, payments: false })
   assert.equal(reads, 0)
   const count = await request('count')
-  assert.deepEqual(await count.json(), { count: 5 })
-  assert.equal(reads, 1)
+  assert.equal(count.status, 405)
+  assert.equal(reads, 0)
 })
 
 test('web login configuration survives missing admin credentials, without granting paid access', async () => {

@@ -1,5 +1,4 @@
 export const REPORT_EMAIL = 'mailforsathwik@gmail.com'
-const subject = 'CodeLens Java Bug Report'
 const urlLimit = 1800
 
 // Some mail clients silently ignore long links. Limit the encoded URI, preserving
@@ -19,6 +18,8 @@ function fitBody(body, limit) {
 }
 
 export function reportLinks(details, snapshot, page) {
+  const language = snapshot?.language === 'cpp' ? 'C++' : 'Java'
+  const subject = 'CodeLens ' + language + ' Bug Report'
   const lines = [
     'Bug description',
     details.trim() || '(Please describe what happened)',
@@ -30,7 +31,7 @@ export function reportLinks(details, snapshot, page) {
     for (const [title, value] of [
       ['Error', snapshot.error],
       ['Output', snapshot.output],
-      ['Java code', snapshot.source],
+      [language + ' code', snapshot.source],
       ['Input', snapshot.input],
     ]) {
       if (value) lines.push('', title + ':', value)

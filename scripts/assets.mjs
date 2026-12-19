@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 const source = 'node_modules/@live-codes/java-wasm'
 const dest = 'public/java'
 mkdirSync(dest, { recursive: true })
-cpSync(source + '/dist', dest, { recursive: true })
+cpSync(source + '/dist', dest, { recursive: true, dereference: true })
 // Limit the worker's own buffers before a program can exhaust the tab with
 // repeated prints. The upstream runner otherwise buffers output until exit.
 const workerPath = dest + '/worker-java.js'
@@ -30,4 +30,10 @@ for (const family of ['inter', 'jetbrains-mono']) {
     'node_modules/@fontsource-variable/' + family + '/LICENSE',
     dest + '/' + family + '-LICENSE.txt',
   )
+}
+
+const clang = 'node_modules/@live-codes/clang-wasm'
+cpSync(clang + '/assets', 'public/cpp', { recursive: true, dereference: true })
+for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
+  cpSync(clang + '/' + file, 'public/cpp/' + file)
 }

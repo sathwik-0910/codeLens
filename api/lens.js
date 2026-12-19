@@ -34,7 +34,7 @@ function setup() {
     upi: manualConfig(env),
     manualSelected: env.PAYMENT_PROVIDER === 'manual',
     ...cashfreeConfig(env),
-    recorder: () => readFileSync(process.cwd() + '/src/debug/Recorder.java', 'utf8'),
+    recorder: (language) => readFileSync(process.cwd() + '/src/debug/Recorder.' + (language === 'cpp' ? 'hpp' : 'java'), 'utf8'),
   }
 }
 export default {

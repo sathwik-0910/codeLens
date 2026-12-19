@@ -18,24 +18,25 @@ import {
 } from '@codemirror/language'
 import { history, historyKeymap, defaultKeymap, indentWithTab } from '@codemirror/commands'
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import { cpp } from '@codemirror/lang-cpp'
 import { java } from '@codemirror/lang-java'
 import { tags } from '@lezer/highlight'
 
 const colors = HighlightStyle.define([
-  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: '#b8a4d2' },
-  { tag: [tags.typeName, tags.className, tags.standard(tags.name)], color: '#91b9d2' },
+  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: '#c79dff' },
+  { tag: [tags.typeName, tags.className, tags.standard(tags.name)], color: '#d5c2ff' },
   {
     tag: [
       tags.function(tags.variableName),
       tags.function(tags.propertyName),
       tags.definition(tags.propertyName),
     ],
-    color: '#add6be',
+    color: '#f5cf86',
   },
-  { tag: [tags.number, tags.bool, tags.null], color: '#d9b18b' },
-  { tag: [tags.string, tags.character], color: '#c5ca99' },
-  { tag: [tags.comment], color: '#82888c', fontStyle: 'italic' },
-  { tag: [tags.punctuation, tags.operator], color: '#9da5ad' },
+  { tag: [tags.number, tags.bool, tags.null], color: '#ffce70' },
+  { tag: [tags.string, tags.character], color: '#ecd499' },
+  { tag: [tags.comment], color: '#8e879e', fontStyle: 'italic' },
+  { tag: [tags.punctuation, tags.operator], color: '#b6afc5' },
 ])
 const mark = StateEffect.define()
 const activeLine = StateField.define({
@@ -54,7 +55,7 @@ const activeLine = StateField.define({
   provide: (f) => EditorView.decorations.from(f),
 })
 const editable = new Compartment()
-export default function Editor({ source, onChange, line, busy, onJump, fontSize }) {
+export default function Editor({ language, source, onChange, line, busy, onJump, fontSize }) {
   const host = useRef(),
     view = useRef(),
     handles = useRef()
@@ -74,7 +75,7 @@ export default function Editor({ source, onChange, line, busy, onJump, fontSize 
             },
           }),
           history(),
-          java(),
+          language === 'cpp' ? cpp() : java(),
           indentOnInput(),
           bracketMatching(),
           closeBrackets(),
@@ -87,7 +88,7 @@ export default function Editor({ source, onChange, line, busy, onJump, fontSize 
           syntaxHighlighting(colors),
           EditorView.theme({}, { dark: true }),
           editable.of(EditorState.readOnly.of(false)),
-          EditorView.contentAttributes.of({ 'aria-label': 'Java source code', spellcheck: 'false' }),
+          EditorView.contentAttributes.of({ 'aria-label': language === 'cpp' ? 'C++ source code' : 'Java source code', spellcheck: 'false' }),
           keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) handles.current.onChange(u.state.doc.toString())

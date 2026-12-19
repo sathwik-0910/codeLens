@@ -19,7 +19,7 @@
   ],
   "functions": {
     "api/lens.js": {
-      "includeFiles": "src/debug/Recorder.java"
+      "includeFiles": "src/debug/Recorder.*"
     }
   }
 }

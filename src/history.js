@@ -1,4 +1,4 @@
-// Java and standard input stay in the current browser profile.
+// Code and standard input stay in the current browser profile.
 export const historyLimit = 30
 export function historyKey(uid) {
   return 'cl1.history.' + (uid ? 'user.' + uid : 'guest')
@@ -24,7 +24,8 @@ export function remember(items, entry) {
   ].slice(0, historyLimit)
 }
 
-export function programName(source) {
+export function programName(source, language) {
+  if (language === 'cpp') return 'main.cpp'
   const name =
     source.match(
       /\b(?:public\s+)(?:(?:abstract|final)\s+)?(?:class|interface|record|enum)\s+([\w$]+)/,
@@ -32,11 +33,11 @@ export function programName(source) {
   return (name || 'Main') + '.java'
 }
 
-export function searchHistory(entries, query) {
+export function searchHistory(entries, query, language) {
   const text = query.trim().toLowerCase()
   return entries.filter(
     ({ source }) =>
-      !text || programName(source).toLowerCase().includes(text) || source.toLowerCase().includes(text),
+      !text || programName(source, language).toLowerCase().includes(text) || source.toLowerCase().includes(text),
   )
 }
 

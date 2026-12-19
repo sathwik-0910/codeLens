@@ -1,6 +1,6 @@
 # Launch CodeLens
 
-The editor and free Java runner work immediately. Google sign-in and owner access use Firebase. You can enable manual UPI review or configure Cashfree separately. A Firebase project is the workspace that holds sign-ins and the private database.
+The editor and free Java and C++ runner work immediately. Google sign-in and owner access use Firebase. You can enable manual UPI review or configure Cashfree separately. A Firebase project is the workspace that holds sign-ins and the private database.
 
 ## 1. Get the website address
 
@@ -30,7 +30,7 @@ Sign in to CodeLens with your own Google account. In Firebase Console → Authen
 
 View registered email addresses, sign-in providers and last sign-in times in [Firebase Authentication → Users](https://console.firebase.google.com/project/codelens-90b57/authentication/users). These timestamps do not indicate live presence.
 
-The number on the site counts unique Google accounts registered through CodeLens, including the owner. It excludes anonymous visitors. On small screens the count is in the account and plan dialogs. Only the owner can view names, emails, first registration, last sign-in and current plan details for other users through the app. The server never needs a Google password. The database also stores order references, payment IDs and subscription dates. Review the site's privacy notice, support contact, cancellation and refund policies before accepting real payments.
+Only the owner can view the user count and directory. **Active** includes signed-in accounts with a session update in the past three minutes. This is an estimate. A recently closed tab may remain visible until that window expires. The **All** view includes all registered accounts, including the owner. Only the owner can view names, emails, first registration, last sign-in and current plan details for other users through the app. The server never needs a Google password. The database also stores order references, payment IDs and subscription dates. Review the site's privacy notice, support contact, cancellation and refund policies before accepting real payments.
 
 ## 4. Manual UPI collection and owner review
 

@@ -9,7 +9,7 @@
   min-width: 0;
 }
 .manualCheckout input, .reviewConfirm select {
-  border: 1px solid #40464c;
+  border: 1px solid #554c67;
   border-radius: 7px;
   background: var(--surface);
   padding: 10px 12px;
@@ -26,7 +26,7 @@
 }
 .scanCard, .reviewStatus, .paymentRow, .reviewEmpty {
   background: var(--panel);
-  border: 1px solid #343a3e;
+  border: 1px solid #3b344a;
   border-radius: 11px;
   padding: 16px;
 }
@@ -47,7 +47,7 @@
   gap: 8px;
 }
 .scanCard a {
-  color: var(--mint);
+  color: var(--accent);
   font-weight: 600;
   padding: 6px 12px;
 }
@@ -58,14 +58,14 @@
   width: min(95vw, 700px);
 }
 .reviewDashboard small, .manualCheckout small, .reviewStatus small {
-  color: #afb9be;
+  color: #c8c1d7;
   line-height: 1.5;
 }
 .reviewTools > :last-child { margin-left: auto; }
 .reviewTools [aria-pressed="true"] {
-  background: #203129;
-  border-color: #557c69;
-  color: #bbefd0;
+  background: #291e40;
+  border-color: #8065b0;
+  color: #e0ceff;
 }
 .reviewTools b {
   padding: 1px 6px;
@@ -82,12 +82,12 @@
   color: var(--sub);
 }
 .bankReminder { align-items: flex-start; font-size: 13px; }
-.bankReminder svg, .reviewEmpty svg, .decision.approved { color: var(--mint); }
+.bankReminder svg, .reviewEmpty svg, .decision.approved { color: var(--accent); }
 .paymentHead > :last-child { text-align: right; flex-shrink: 0; }
 .paymentHead strong { font-size: 16px; }
 .paymentHead { overflow-wrap: anywhere; align-items: flex-start; }
 .paymentRefs {
-  background: #101214;
+  background: #0c0b11;
   padding: 12px;
   border-radius: 7px;
   color: var(--sub);
@@ -108,7 +108,7 @@
 .reviewList > .paymentRow { min-width: 0; }
 .reviewActions { justify-content: flex-end; }
 .reviewConfirm { border-top: 1px solid var(--rule); padding-top: 14px; }
-.reviewConfirm input { accent-color: var(--mint); flex-shrink: 0; }
+.reviewConfirm input { accent-color: var(--accent); flex-shrink: 0; }
 .reviewActions button { height: 35px; }
 .reviewConfirm label { font-size: 13px; line-height: 1.5; }
 .decision { text-transform: capitalize; font-size: 13px; }

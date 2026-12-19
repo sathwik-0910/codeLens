@@ -21,7 +21,26 @@ function localApi(server) {
     }
   })
 }
+// The pinned compiler collects both streams in memory. Limit writes at
+// their source so an infinite print loop cannot fill the browser tab.
+function boundCppOutput() {
+  return {
+    name: 'cpp-output-limit',
+    transform(code, id) {
+      if (!id.replaceAll('\\', '/').endsWith('/@live-codes/clang-wasm/src/compile.js')) return
+      if (!code.includes('const order = [];') || code.split('order.push(chunk);').length !== 3)
+        throw new Error('Review the C++ output guard after updating Clang.')
+      return code.replace('const order = [];', 'const order = []; let chars = 0;')
+        .replaceAll('order.push(chunk);', `
+          if ((chars += chunk.length) > 2097152 || order.length >= 100000)
+            throw new Error("Program exceeded the output limit.");
+          order.push(chunk);`)
+    },
+  }
+}
+
 export default defineConfig({
+  worker: { plugins: () => [boundCppOutput()] },
   plugins: [
     react(),
     { name: 'local-account-api', configureServer: localApi, configurePreviewServer: localApi },

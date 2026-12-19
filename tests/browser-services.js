@@ -38,10 +38,9 @@ export async function stubAccount(page, sandbox = false) {
     const req = route.request()
     const action = new URL(req.url()).searchParams.get('action')
     const now = Date.now()
-    if (action !== 'public' && action !== 'count' && req.headers().authorization !== 'Bearer fixture')
+    if (action !== 'public' && req.headers().authorization !== 'Bearer fixture')
       return route.fulfill({ status: 401, json: {} })
     const send = (json) => route.fulfill({ json })
-    if (action === 'count') return send({ count: 7 })
     if (action === 'public')
       return send({
         config: { appId: 'fixture', projectId: 'demo-test', apiKey: 'fake' },
@@ -56,7 +55,7 @@ export async function stubAccount(page, sandbox = false) {
         subscription: paid ? { plan: 'max', start: now, end: now + 900000 } : null,
       })
     if (action === 'debug' && paid)
-      return send({ recorder: readFileSync('src/debug/Recorder.java', 'utf8') })
+      return send({ recorder: readFileSync('src/debug/Recorder.' + (req.postDataJSON().language === 'cpp' ? 'hpp' : 'java'), 'utf8') })
     if (action === 'order' && req.postDataJSON().plan === 'max' &&
         (sandbox ? !req.postDataJSON().phone : req.postDataJSON().phone === '9999999999'))
       return send({ id: 'order_demo', amount: 4900, mode: sandbox ? 'sandbox' : 'production', sessionId: 'session_demo', plan: 'max' })

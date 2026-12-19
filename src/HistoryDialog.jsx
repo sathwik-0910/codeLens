@@ -26,14 +26,14 @@ function excerpt(source, query) {
     </>
   )
 }
-export default function HistoryDialog({ storageKey, signedIn, onClose, onRestore }) {
+export default function HistoryDialog({ language, storageKey, signedIn, onClose, onRestore }) {
   const dialog = useRef(null)
   const search = useRef(null)
   const [history, setHistory] = useState(() => loadHistory(storageKey))
   const [query, setQuery] = useState('')
   const [selected, select] = useState(null)
   const [clearing, setClearing] = useState(false)
-  const results = searchHistory(history.entries, query)
+  const results = searchHistory(history.entries, query, language)
   useEffect(() => {
     dialog.current.showModal()
     search.current.focus()
@@ -84,7 +84,7 @@ export default function HistoryDialog({ storageKey, signedIn, onClose, onRestore
               >
                 <ArrowLeft />
               </button>
-              <strong>{programName(selected.source)}</strong>
+              <strong>{programName(selected.source, language)}</strong>
               <time>{date.format(selected.time)}</time>
             </div>
             <div className="historyPreview">
@@ -125,7 +125,7 @@ export default function HistoryDialog({ storageKey, signedIn, onClose, onRestore
                 >
                   <FileCode2 size={18} />
                   <span>
-                    <strong>{programName(entry.source)}</strong>
+                    <strong>{programName(entry.source, language)}</strong>
                     <small className={entry.failed ? 'issue' : ''}>
                       {entry.mode === 'debug' ? 'Debug' : 'Run'}
                       {entry.failed ? ' · Error' : ''}

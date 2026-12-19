@@ -19,14 +19,16 @@ export async function register(db, claims, now) {
     if (!current) {
       const count = (await tx.get(counter)).data()?.count || 0
       tx.set(counter, { count: count + 1 })
-      tx.create(ref, { ...profile, joined: now })
+      tx.create(ref, { ...profile, lastSeen: now, joined: now })
     } else if (
       profile.lastLogin >= current.lastLogin &&
       (current.email !== profile.email ||
         current.name !== profile.name ||
         current.lastLogin !== profile.lastLogin)
     ) {
-      tx.update(ref, profile)
+      tx.update(ref, { ...profile, lastSeen: now })
+    } else if (now - (current.lastSeen || 0) >= 60000) {
+      tx.update(ref, { lastSeen: now })
     }
     return current
   })
@@ -70,7 +72,7 @@ export async function handle(req, services) {
     const { db, auth, config, owner, mode, tester, recorder } = services
     const action = new URL(req.url).searchParams.get('action')
     requireThat(
-      req.method === (action === 'public' || action === 'count' ? 'GET' : 'POST'),
+      req.method === (action === 'public' ? 'GET' : 'POST'),
       405,
       'Wrong request method.',
     )
@@ -80,10 +82,7 @@ export async function handle(req, services) {
     if (action === 'public') return reply({ config, payments })
     if (services.problem)
       return reply({ error: 'The site owner needs to check the Firebase service account.' }, 503)
-    if (action === 'count') {
-      const count = db ? ((await db.doc('stats/registered').get()).data()?.count ?? 0) : null
-      return reply({ count })
-    }
+
     requireThat(db && auth, 503, 'Google sign-in is not configured yet.')
     if (action === 'webhook') {
       requireThat(mode, 503, 'Payments unavailable.')
@@ -124,19 +123,25 @@ export async function handle(req, services) {
     }
     if (action === 'members') {
       requireThat(admin, 403, 'Owner access only.')
-      let query = db.collection('members').orderBy('joined', 'desc').limit(51)
+      const activeOnly = body.activeOnly === true
+      const members = db.collection('members')
+      const cutoff = now - 180000
+      let query = (activeOnly
+        ? members.where('lastSeen', '>', cutoff).orderBy('lastSeen', 'desc')
+        : members.orderBy('joined', 'desc')).limit(51)
       if (body.cursor) {
         requireThat(safeId(body.cursor), 400, 'Invalid page.')
         const last = await db.collection('members').doc(body.cursor).get()
         requireThat(last.exists, 400, 'Invalid page.')
         query = query.startAfter(last)
       }
-      const { docs } = await query.get()
+      const [{ docs }, stats] = await Promise.all([query.get(), db.doc('stats/registered').get()])
       return reply({
+        activeOnly, count: stats.data()?.count ?? null,
         members: docs.slice(0, 50).map((d) => {
           const data = d.data()
           const { name, email, joined, lastLogin } = data
-          return { name, email, joined, lastLogin, subscription: membership(data, now) }
+          return { name, email, joined, lastLogin, recent: data.lastSeen > cutoff, subscription: membership(data, now) }
         }),
         cursor: docs.length > 50 ? docs[49].id : null,
       })
@@ -144,7 +149,7 @@ export async function handle(req, services) {
     if (action === 'debug') {
       const user = (await db.collection('members').doc(uid).get()).data()
       requireThat(admin || membership(user, now), 403, 'An active plan is required to debug.')
-      return reply({ recorder: recorder(), subscription: membership(user, now), now })
+      return reply({ recorder: recorder(body.language), subscription: membership(user, now), now })
     }
     requireThat(payments || sandbox, 503, 'Payments are not enabled yet.')
     if (action === 'order') return reply(await orderFor(services, uid, body))
