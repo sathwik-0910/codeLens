@@ -44,6 +44,14 @@ export function terms(purchases) {
   return current
 }
 
+export function grantTerm(user, orderId, plan, now) {
+  const purchases = [
+    ...(membership(user, now) ? user.purchases : []),
+    { plan, confirmedAt: now, orderId },
+  ]
+  return { purchases, subscription: terms(purchases) }
+}
+
 export function cashfreeConfig(env) {
   const mode = env.CASHFREE_MODE?.trim()
   const key = env.CASHFREE_APP_ID?.trim()
@@ -84,6 +92,7 @@ export async function orderFor({ db, mode, request }, uid, { plan, phone }, now 
   const member = db.collection('members').doc(uid)
   const profile = (await member.get()).data()
   requireThat(profile, 403, 'Sign in again before paying.')
+  requireThat(sandbox || profile.manualReview?.status !== 'pending', 409, 'A payment is awaiting review.')
   requireThat(sandbox || !membership(profile, now), 409, 'Your membership is already active.')
   const field = pendingField(mode)
   const pending = profile[field]
@@ -181,11 +190,7 @@ export async function reconcile(
     const active = membership(user, now)
     const start = active?.end || now
     const end = addMonths(start, planFor(order.plan).months)
-    const purchases = [
-      ...(active ? user.purchases : []),
-      { plan: order.plan, confirmedAt: now, orderId },
-    ]
-    const subscription = terms(purchases)
+    const { purchases, subscription } = grantTerm(user, orderId, order.plan, now)
     tx.update(ref, { status: 'paid', paymentId, confirmedAt: now, start, end })
     tx.update(member, { subscription, purchases, ...(user.pending?.id === orderId && { pending: null }) })
     return { subscription: membership({ subscription }, now) }

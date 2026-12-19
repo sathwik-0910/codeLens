@@ -1,3 +1,4 @@
+import { testManual } from '../tests/manual-browser.js'
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { preview } from 'vite'
@@ -48,6 +49,7 @@ try {
     console.log(mode, message.slice(0, 230))
     return message
   }
+  await testManual(browser, server.resolvedUrls.local[0])
   const tester = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await stubAccount(tester, true)
   await tester.goto(server.resolvedUrls.local[0])

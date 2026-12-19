@@ -1,6 +1,6 @@
 # Launch CodeLens
 
-The editor and free Java runner work immediately. To switch on the other features you need a Google account, a Firebase project and a verified Cashfree merchant account. A Firebase project is the workspace that holds sign-ins and the private database.
+The editor and free Java runner work immediately. Google sign-in and owner access use Firebase. You can enable manual UPI review or configure Cashfree separately. A Firebase project is the workspace that holds sign-ins and the private database.
 
 ## 1. Get the website address
 
@@ -32,7 +32,28 @@ View registered email addresses, sign-in providers and last sign-in times in [Fi
 
 The number on the site counts unique Google accounts registered through CodeLens, including the owner. It excludes anonymous visitors. On small screens the count is in the account and plan dialogs. Only the owner can view names, emails, first registration, last sign-in and current plan details for other users through the app. The server never needs a Google password. The database also stores order references, payment IDs and subscription dates. Review the site's privacy notice, support contact, cancellation and refund policies before accepting real payments.
 
-## 4. Test Cashfree without charging anyone
+## 4. Manual UPI collection and owner review
+
+Manual checkout is **off by default**. No merchant address or admin email is included in the repository. To review existing requests, sign in with the Google account whose Firebase UID matches `OWNER_FIREBASE_UID`, open **My account → Payment approvals**, and select Pending or History. The server verifies your Google identity and owner UID on each review action.
+
+To enable payment collection later, add these server variables to Vercel's Production scope, then redeploy. Do not put them in client code, screenshots or a public repository.
+
+| Variable | Value |
+| --- | --- |
+| OWNER_FIREBASE_UID | The owner’s User UID from Firebase Authentication, as described in step 3 |
+| MANUAL_UPI_ID | The receiving UPI address. Use a payment address you are authorized to collect with. |
+| PAYMENT_PROVIDER | `manual` |
+
+A direct UPI QR and its app link reveal the receiving address to the customer. CodeLens generates the QR locally after sign-in. Verify the destination and plan amount with your own UPI app before accepting payments. A scan or a payment-app return cannot activate a subscription.
+
+1. The customer signs in and selects Pro (₹9 for 2 months) or Max (₹49 for 12 months). They scan the QR or open their UPI app on a compatible phone. They enter the 12-digit bank reference from their successful payment. CodeLens never requests a PIN, OTP, or screenshot.
+2. In **Payment approvals**, refresh Pending. Match the transaction reference and full credit in your bank account. Check the payment note if available. An unmatched claim should stay pending until checked. Approve only after matching the credit. Rejection shows the customer a reason and lets them correct the reference. Rejecting a request does not refund a bank transfer.
+3. On approval, access starts immediately and expires after the purchased calendar months. Buyers can use **Refresh payment status** or wait for their next session refresh. History records the decision and time. Only one pending submission is allowed per buyer. A reference already approved cannot grant another term.
+4. Firestore stores submissions and decisions in `manualPayments`, reference reservations in `manualReferences`, and the buyer's latest status in their member record. Keep the deny-all client rules in place. Handle refunds, disputes and incorrect approvals separately. Review privacy, contact, refund and cancellation information before enabling collection.
+
+To pause new manual payments, remove `MANUAL_UPI_ID` while keeping `PAYMENT_PROVIDER=manual` and redeploy. Pending requests can still be decided. To switch to Cashfree, finish pending reviews, remove `PAYMENT_PROVIDER` and `MANUAL_UPI_ID`, and follow the sandbox instructions. Manual mode only runs in Vercel Production. Local tests use fake identities and payment details.
+
+## 5. Test Cashfree without charging anyone
 
 In the [Cashfree dashboard](https://merchant.cashfree.com/merchants/landing), open **Payment Gateway → Try Test Environment** or **Switch to Test**. Confirm the test banner. Under **Developers → API Keys**, get the test **App ID** and **Secret Key** for Payment Gateway. [Cashfree credentials guide](https://www.cashfree.com/docs/api-reference/authentication).
 
@@ -55,7 +76,7 @@ https://code-lens-vert-alpha.vercel.app/api/lens?action=webhook
 
 Simulate success for Pro (₹9 for 2 months) and Max (₹49 for 12 months). Check **Test payment verified** in CodeLens and a successful webhook delivery in Cashfree. Try closing checkout without paying too. No test should create a real plan. Keep the test keys private.
 
-## 5. Before accepting real payments
+## 6. Before accepting real Cashfree payments
 
 1. Finish merchant verification and any video KYC requested in the dashboard. Publish accurate Contact Us, Terms and Conditions, Refunds and Cancellations pages, service descriptions and INR prices. Review the privacy notice and support address. Obtain [domain approval](https://www.cashfree.com/docs/payments/online/go-live/whitelist) for your HTTPS website under Developers → Whitelisting. Some subdomains may require review.
 2. After activation, switch Cashfree to Production. Configure the same webhook in that environment. Replace the two Vercel keys with matching live Payment Gateway keys, set CASHFREE_MODE to `production` and redeploy together. Only Vercel Production accepts this mode. Recheck the webhook and delivery logs after redeploying.

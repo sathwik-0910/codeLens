@@ -1,3 +1,4 @@
+import { manualConfig } from '../server/manual.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
@@ -55,4 +56,14 @@ test('two completed checkouts stack and can be reversed independently', () => {
   assert.equal(terms([first, second]).end, addMonths(t, 14))
   assert.equal(terms([second]).end, addMonths(t + 1, 12))
   assert.equal(terms([]), null)
+})
+
+test('manual collection is off by default and requires the owner and production configuration', () => {
+  const env = { VERCEL_ENV: 'production', MANUAL_UPI_ID: 'test@invalid', OWNER_FIREBASE_UID: 'owner' }
+  assert.equal(manualConfig(env), null)
+  env.PAYMENT_PROVIDER = 'manual'
+  assert.equal(manualConfig(env), 'test@invalid')
+  assert.equal(manualConfig({ ...env, VERCEL_ENV: 'preview' }), null)
+  assert.equal(manualConfig({ ...env, OWNER_FIREBASE_UID: '' }), null)
+  assert.equal(manualConfig({ ...env, MANUAL_UPI_ID: 'bad&am=22' }), null)
 })

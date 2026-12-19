@@ -1,0 +1,122 @@
+.manualCheckout, .reviewStatus, .scanCard, .reviewList, .paymentRow, .reviewConfirm {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+.manualCheckout label, .paymentHead > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.manualCheckout input, .reviewConfirm select {
+  border: 1px solid #40464c;
+  border-radius: 7px;
+  background: var(--surface);
+  padding: 10px 12px;
+  width: 100%;
+  min-width: 0;
+}
+.manualCheckout input {
+  font: 16px var(--mono);
+  letter-spacing: .06em;
+}
+.manualCheckout input::placeholder {
+  font: 14px 'Inter Variable', sans-serif;
+  letter-spacing: 0;
+}
+.scanCard, .reviewStatus, .paymentRow, .reviewEmpty {
+  background: var(--panel);
+  border: 1px solid #343a3e;
+  border-radius: 11px;
+  padding: 16px;
+}
+.scanCard {
+  justify-items: center;
+  text-align: center;
+  gap: 9px;
+}
+.scanCard svg[role="img"], .scanCard > svg {
+  border-radius: 8px;
+  max-width: 100%;
+  height: auto;
+}
+.scanCard a, .reviewStatus strong, .bankReminder, .reviewTools, .reviewActions,
+.paymentHead, .paymentFoot, .upiSummary, .reviewConfirm label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scanCard a {
+  color: var(--mint);
+  font-weight: 600;
+  padding: 6px 12px;
+}
+.reviewStatus strong { color: #ebc783; }
+.paymentHead, .paymentFoot, .upiSummary { justify-content: space-between; }
+.accountDialog.reviewDashboard {
+  max-width: 95vw;
+  width: min(95vw, 700px);
+}
+.reviewDashboard small, .manualCheckout small, .reviewStatus small {
+  color: #afb9be;
+  line-height: 1.5;
+}
+.reviewTools > :last-child { margin-left: auto; }
+.reviewTools [aria-pressed="true"] {
+  background: #203129;
+  border-color: #557c69;
+  color: #bbefd0;
+}
+.reviewTools b {
+  padding: 1px 6px;
+  background: #1117;
+  border-radius: 12px;
+  font: 12px var(--mono);
+}
+.reviewEmpty {
+  display: grid;
+  text-align: center;
+  padding: 34px 12px;
+  justify-items: center;
+  gap: 12px;
+  color: var(--sub);
+}
+.bankReminder { align-items: flex-start; font-size: 13px; }
+.bankReminder svg, .reviewEmpty svg, .decision.approved { color: var(--mint); }
+.paymentHead > :last-child { text-align: right; flex-shrink: 0; }
+.paymentHead strong { font-size: 16px; }
+.paymentHead { overflow-wrap: anywhere; align-items: flex-start; }
+.paymentRefs {
+  background: #101214;
+  padding: 12px;
+  border-radius: 7px;
+  color: var(--sub);
+  font-size: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 168px), 1fr));
+  gap: 9px;
+}
+.paymentRefs b {
+  display: block;
+  color: var(--text);
+  font: 15px var(--mono);
+  margin-top: 3px;
+  user-select: all;
+}
+.paymentFoot, .reviewActions, .upiSummary { flex-wrap: wrap; }
+.paymentFoot .reviewActions { margin-left: auto; }
+.reviewList > .paymentRow { min-width: 0; }
+.reviewActions { justify-content: flex-end; }
+.reviewConfirm { border-top: 1px solid var(--rule); padding-top: 14px; }
+.reviewConfirm input { accent-color: var(--mint); flex-shrink: 0; }
+.reviewActions button { height: 35px; }
+.reviewConfirm label { font-size: 13px; line-height: 1.5; }
+.decision { text-transform: capitalize; font-size: 13px; }
+.reviewDashboard .reviewError, .decision.rejected, .reviewActions .rejectBtn { color: #f6afa6; }
+@media (max-width: 460px) {
+  .paymentRow { padding: 12px; }
+  .paymentFoot .reviewActions { width: 100%; }
+  .paymentFoot .reviewActions button { flex: 1; }
+  .reviewTools button { padding: 0 9px; }
+  .reviewConfirm select { font-size: 12px; }
+}

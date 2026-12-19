@@ -143,6 +143,69 @@ await hook({ type: 'DISPUTE_CREATED', data: { order_details: {
   order_id: max.id, cf_payment_id: 987654,
 } } })
 assert.equal((await api('session', alice)).subscription, null)
+// Manual payments use the same membership clock and are never activated by the buyer.
+const bob = await sign('bob')
+await api('session', bob)
+mock.mode = undefined
+await api('manualCheckout', alice, { plan: 'pro' }, 503)
+mock.manualSelected = true
+mock.upi = 'test@invalid'
+await api('reviewList', null, {}, 401)
+await api('reviewList', alice, {}, 403)
+await api('decideManual', alice, {}, 403)
+await api('manualCheckout', owner, { plan: 'pro' }, 403)
+await api('manualCheckout', alice, { plan: 'bad' }, 400)
+const first = await api('manualCheckout', alice, { plan: 'pro' })
+const link = new URL(first.url)
+assert.equal(link.protocol, 'upi:')
+assert.equal(link.searchParams.get('am'), '9.00')
+assert.equal(link.searchParams.get('pa'), mock.upi)
+assert.equal(link.searchParams.get('tn'), first.note)
+assert.equal(link.searchParams.get('cu'), 'INR')
+const request = { ...first, uid: owner.uid, amount: 1, status: 'approved', utr: '012345678901' }
+await api('submitManual', alice, { ...request, utr: 'invalid' }, 400)
+await api('submitManual', alice, { ...request, plan: 'max' }, 409)
+const submitted = await api('submitManual', alice, request)
+assert.equal(submitted.status, 'pending')
+await api('submitManual', alice, request, 409)
+await api('debug', alice, {}, 403)
+const mine = await api('session', alice)
+assert.equal(mine.review.lastFour, '8901')
+assert.equal(mine.review.utr, undefined)
+const second = await api('manualCheckout', bob, { plan: 'max' })
+assert.equal(new URL(second.url).searchParams.get('am'), '49.00')
+await api('submitManual', bob, { ...second, utr: request.utr }, 409)
+const queue = await api('reviewList', owner)
+assert.equal(queue.count, 1)
+assert.equal(queue.rows[0].uid, alice.uid)
+assert.equal(queue.rows[0].amount, 900)
+const approval = { id: submitted.id, decision: 'approved', verified: true }
+await api('decideManual', owner, { ...approval, verified: false }, 400)
+await api('decideManual', alice, approval, 403)
+const accepted = await api('decideManual', owner, approval)
+await api('decideManual', owner, approval, 409)
+const active = (await api('session', alice)).subscription
+assert.equal(active.start, accepted.reviewedAt)
+assert.equal(active.end, addMonths(active.start, 2))
+assert.equal((await api('debug', alice)).recorder, 'recorder')
+await api('submitManual', bob, { ...second, utr: request.utr }, 409)
+const mistake = await api('submitManual', bob, { ...second, utr: '123456789012' })
+const rejection = { id: mistake.id, decision: 'rejected', reason: 'Incorrect reference' }
+await api('decideManual', owner, rejection)
+assert.equal((await api('session', bob)).review.reason, rejection.reason)
+await api('debug', bob, {}, 403)
+const history = await api('reviewList', owner, { history: true })
+assert.equal(history.count, 0)
+assert.equal(history.rows.length, 2)
+const fixed = await api('manualCheckout', bob, { plan: 'max' })
+assert.equal(fixed.note, second.note)
+const submittedMax = await api('submitManual', bob, { ...fixed, utr: '987654321000' })
+await api('decideManual', owner, { ...approval, id: submittedMax.id })
+const activeMax = (await api('session', bob)).subscription
+assert.equal(activeMax.end, addMonths(activeMax.start, 12))
+await db.doc('members/' + bob.uid).update({ 'subscription.end': Date.now() - 1 })
+await api('debug', bob, {}, 403)
+console.log('Manual UPI, approval, rejection, duplicate references, isolation and expiry passed.')
 const direct = await fetch(
   'http://' +
     env.FIRESTORE_EMULATOR_HOST +

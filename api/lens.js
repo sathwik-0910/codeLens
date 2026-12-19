@@ -3,6 +3,7 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { getAuth } from 'firebase-admin/auth'
 import { readFileSync } from 'node:fs'
 import { handle } from '../server/service.js'
+import { manualConfig } from '../server/manual.js'
 import { cashfreeConfig } from '../server/billing.js'
 
 import { webConfig, parseServiceAccount } from '../server/firebase-config.js'
@@ -29,7 +30,9 @@ function setup() {
     db: getFirestore(app),
     auth: getAuth(app),
     config,
-    owner: env.OWNER_FIREBASE_UID,
+    owner: env.OWNER_FIREBASE_UID?.trim(),
+    upi: manualConfig(env),
+    manualSelected: env.PAYMENT_PROVIDER === 'manual',
     ...cashfreeConfig(env),
     recorder: () => readFileSync(process.cwd() + '/src/debug/Recorder.java', 'utf8'),
   }

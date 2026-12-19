@@ -1,3 +1,4 @@
+import { manualCheckout, submitManual, reviewList, decideManual } from './manual.js'
 import { Failure, requireThat, validSignature, validOrder, pendingField, orderFor, membership, reconcile } from './billing.js'
 const reply = (data, status = 200) =>
   Response.json(data, {
@@ -73,7 +74,8 @@ export async function handle(req, services) {
       405,
       'Wrong request method.',
     )
-    const payments = mode === 'production'
+    const payments = mode === 'production' && !services.manualSelected
+    const manual = !!(owner && services.upi && !payments)
     // The browser can initialize Google sign-in even while Firestore is slow or unavailable.
     if (action === 'public') return reply({ config, payments })
     if (services.problem)
@@ -100,12 +102,25 @@ export async function handle(req, services) {
     )
     const { uid } = claims
     const admin = !!owner && uid === owner
-    const sandbox = mode === 'sandbox' && uid === tester
+    const sandbox = !services.manualSelected && mode === 'sandbox' && uid === tester
     const now = Date.now()
     const body = await json(req)
     if (action === 'session') {
       const user = await register(db, claims, now)
-      return reply({ uid, admin, sandbox, subscription: membership(user, now), now })
+      return reply({ uid, admin, sandbox, manual, review: user?.manualReview,
+        subscription: membership(user, now), now })
+    }
+    if (action === 'manualCheckout' || action === 'submitManual') {
+      requireThat(manual, 503, 'Manual checkout is unavailable.')
+      requireThat(!admin, 403, 'Owner access is already active.')
+      const handler = action === 'manualCheckout' ? manualCheckout : submitManual
+      return reply(await handler(services, uid, body, now))
+    }
+    if (action === 'reviewList' || action === 'decideManual') {
+      requireThat(admin, 403, 'Owner access only.')
+      return reply(action === 'reviewList'
+        ? await reviewList(db, body)
+        : await decideManual(db, uid, body, now))
     }
     if (action === 'members') {
       requireThat(admin, 403, 'Owner access only.')

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Users,
+  ReceiptIndianRupee,
   UserRound,
   Check,
   X,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { plans } from '../shared/plans'
+import { ManualCheckout, ReviewStatus, PaymentDashboard } from './ManualPayments.jsx'
 import './account.css'
 const date = (value) =>
   new Date(value).toLocaleString('en-IN', {
@@ -121,37 +123,46 @@ function Pricing({ a }) {
   const sandbox = a.session?.sandbox
   const enabled = sandbox || a.info.payments
   const plan = plans[a.choice]
+  const [scanning, setScanning] = useState(false)
+  useEffect(() => setScanning(false), [a.session?.review?.id])
+  if (a.session?.review?.status === 'pending') return <ReviewStatus a={a} />
   return (
     <>
-      <p>
-        Run Java for free. Unlock line-by-line debugging, loop playback and live data structure diagrams.
-      </p>
-      <div className="priceGrid" role="group" aria-label="Choose a plan">
-        {Object.entries(plans).map(([id, p]) => (
-          <button
-            key={id}
-            disabled={!!a.busy}
-            aria-pressed={a.choice === id}
-            onClick={() => a.setChoice(id)}
-          >
-            <span>
-              {p.name}
-              {a.choice === id && <Check size={16} />}
-            </span>
-            <strong>₹{p.amount / 100}</strong>
-            <small>{p.months} months</small>
-          </button>
-        ))}
-      </div>
-      <div className="upiLine">
-        <ScanLine size={17} />
-        UPI QR · PhonePe · Google Pay · Paytm
-      </div>
-      <small>
-        One payment, no auto-renewal. Access starts after confirmation. Available UPI apps depend on your
-        device.
-      </small>
-      {a.user ? (
+      {!scanning && (
+        <>
+          <p>
+            Run Java for free. Unlock line-by-line debugging, loop playback and live data structure diagrams.
+          </p>
+          <div className="priceGrid" role="group" aria-label="Choose a plan">
+            {Object.entries(plans).map(([id, p]) => (
+              <button
+                key={id}
+                disabled={!!a.busy}
+                aria-pressed={a.choice === id}
+                onClick={() => a.setChoice(id)}
+              >
+                <span>
+                  {p.name}
+                  {a.choice === id && <Check size={16} />}
+                </span>
+                <strong>₹{p.amount / 100}</strong>
+                <small>{p.months} months</small>
+              </button>
+            ))}
+          </div>
+          <div className="upiLine">
+            <ScanLine size={17} />
+            UPI QR · PhonePe · Google Pay · Paytm
+          </div>
+          <small>
+            One payment, no auto-renewal. Access starts after confirmation. Available UPI apps depend on your
+            device.
+          </small>
+        </>
+      )}
+      {a.session?.manual ? (
+        <ManualCheckout key={a.choice} a={a} onScan={setScanning} />
+      ) : a.user ? (
         <>
           {sandbox ? (
             <p className="accountNotice">Cashfree test mode · No real charge or paid access</p>
@@ -189,11 +200,12 @@ export function AccountDialog({ account: a }) {
     ref.current.showModal()
   }, [])
   const sub = a.session?.subscription
+  const dashboard = a.page === 'payments' && a.session?.admin
   const directory = a.page === 'members' && a.session?.admin
   const pricing = a.page === 'plans' && (!a.active || a.session?.sandbox)
   return (
     <dialog
-      className="accountDialog"
+      className={dashboard ? 'accountDialog reviewDashboard' : 'accountDialog'}
       ref={ref}
       aria-labelledby="accountTitle"
       onClose={() => a.show('')}
@@ -201,20 +213,19 @@ export function AccountDialog({ account: a }) {
       <article>
         <header>
           <h2 id="accountTitle">
-            {directory
-              ? 'User directory'
-              : pricing
-                ? 'Unlock visual debugging'
-                : a.user
-                  ? 'Your account'
-                  : 'Sign in to CodeLens'}
+            {dashboard ? 'Payment approvals'
+              : directory ? 'User directory'
+              : pricing ? (a.session?.review?.status === 'pending' ? 'Payment submitted' : 'Unlock visual debugging')
+              : a.user ? 'Your account' : 'Sign in to CodeLens'}
           </h2>
           <button aria-label="Close" className="tool" onClick={() => ref.current.close()}>
             <X size={17} />
           </button>
         </header>
-        <Count value={a.info.count} />
-        {directory ? (
+        {!dashboard && <Count value={a.info.count} />}
+        {dashboard ? (
+          <PaymentDashboard a={a} />
+        ) : directory ? (
           <Directory a={a} />
         ) : pricing ? (
           <Pricing a={a} />
@@ -236,12 +247,18 @@ export function AccountDialog({ account: a }) {
                   : 'Free · Java runner'}
             </p>
             {a.session?.admin && (
-              <button className="payBtn" disabled={!!a.busy} onClick={() => a.list()}>
+              <button className="payBtn" onClick={() => a.show('payments')}>
+                <ReceiptIndianRupee size={16} /> Payment approvals
+              </button>
+            )}
+            {a.session?.admin && (
+              <button className="lowKey" disabled={!!a.busy} onClick={() => a.list()}>
                 <Users size={16} />
                 View registered users
               </button>
             )}
-            {!a.active && (
+            {!a.active && a.session?.review?.status === 'pending' && <ReviewStatus a={a} />}
+            {!a.active && a.session?.review?.status !== 'pending' && (
               <button className="payBtn" onClick={() => a.show('plans')}>
                 View plans <ArrowRight size={16} />
               </button>

@@ -10,7 +10,7 @@ The screenshot uses a simulated account. [See the checkout screen with test data
 
 Everyone can run Java for free. **Pro** costs ₹9 for 2 calendar months and **Max** costs ₹49 for 12 calendar months. Both enable the full visual debugger. Access ends automatically without recurring charges. The owner also has debugger access.
 
-[Connect Firebase, Vercel and Cashfree](SETUP.md) to enable Google sign-in, user counts, the owner directory and UPI payments. A deployment without credentials only offers free Java execution. Use sandbox mode for a private checkout test. Only an explicitly configured production deployment can activate real purchases.
+[Set up Firebase and payments](SETUP.md) for sign-in, the owner directory and optional checkout. Manual UPI is off by default. With manual checkout enabled, buyers submit a bank reference, and the owner checks the credit under **My account → Payment approvals**. Cashfree remains available as an alternative with its own private sandbox. Both paths use the same subscription and expiry logic.
 
 ## Use the debugger
 

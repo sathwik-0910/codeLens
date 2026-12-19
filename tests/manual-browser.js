@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+
+export async function testManual(browser, url) {
+  let request
+  const note = 'CL123456789A'
+  const buyer = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const owner = await browser.newPage({ viewport: { width: 1040, height: 820 } })
+  const tap = (page, name) => page.getByRole('button', { name, exact: true }).click({ timeout: 5000 })
+  const seen = (page, text) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 5000 })
+  async function checkLayout(page, name) {
+    const dialog = page.locator('dialog.accountDialog')
+    assert.equal(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true)
+    if (process.env.MANUAL_SHOTS) await page.screenshot({ path: process.env.MANUAL_SHOTS + '/' + name + '.png' })
+  }
+  for (const page of [buyer, owner]) {
+    const admin = page === owner
+    await page.route('**/api/lens?*', (route) => {
+      const req = route.request()
+      const action = new URL(req.url()).searchParams.get('action')
+      const data = req.postDataJSON() || {}
+      const send = (json) => route.fulfill({ json })
+      if (action === 'public') return send({ config: { apiKey: 'fake', projectId: 'demo-test', appId: 'demo' } })
+      if (action === 'count') return send({ count: 2 })
+      if (action === 'session') return send({ uid: 'buyer', admin, manual: true, now: Date.now(),
+        review: admin ? null : request, subscription: !admin && request?.status === 'approved'
+          ? { plan: 'pro', start: Date.now(), end: Date.now() + 3600000 } : null })
+      if (action === 'manualCheckout') return send({ plan: 'pro', amount: 900, note,
+        url: 'upi://pay?pa=test%40invalid&pn=CodeLens&am=9.00&cu=INR&tn=' + note })
+      if (action === 'submitManual') {
+        assert.equal(data.note, note)
+        request = { id: 'sample', status: 'pending', plan: data.plan, submittedAt: Date.now(),
+          note, amount: 900, email: 'buyer@example.invalid', name: 'Example Buyer',
+          utr: data.utr, lastFour: data.utr.slice(-4) }
+        return send(request)
+      }
+      if (admin && action === 'reviewList') {
+        const pending = request.status === 'pending'
+        return send({ rows: pending !== data.history ? [request] : [], count: Number(pending) })
+      }
+      if (admin && action === 'decideManual') {
+        if (data.decision === 'approved') assert.equal(data.verified, true)
+        request = { ...request, status: data.decision, reason: data.reason, reviewedAt: Date.now() }
+        return send(request)
+      }
+      return route.fulfill({ status: 403, json: {} })
+    })
+    await page.goto(url)
+    await tap(page, 'Sign in')
+    await tap(page, 'Continue with Google')
+    await seen(page, admin ? 'Owner access' : 'Free · Java runner')
+  }
+  assert.equal(await buyer.getByText('Payment approvals').count(), 0)
+  await tap(buyer.locator('dialog.accountDialog'), 'View plans')
+  await tap(buyer, 'Pay ₹9 with UPI')
+  const utr = buyer.getByLabel('UPI reference number (UTR)')
+  await utr.waitFor({ timeout: 5000 })
+  assert.ok(await buyer.locator('.scanCard svg path').count() > 0)
+  assert.match(await buyer.getByText('Open UPI app').getAttribute('href'), /am=9.00&cu=INR/)
+  await checkLayout(buyer, 'checkout')
+  await utr.fill('012345678901')
+  await tap(buyer, 'Submit for approval')
+  await seen(buyer, 'Awaiting approval')
+  await tap(owner, 'Payment approvals')
+  await seen(owner, '012345678901')
+  await checkLayout(owner, 'approvals')
+  await tap(owner, 'Reject')
+  await owner.getByLabel('Rejection reason').selectOption({ label: 'Incorrect reference' })
+  await tap(owner, 'Confirm rejection')
+  await seen(owner, 'No payments awaiting review')
+  await tap(buyer, 'Refresh payment status')
+  await tap(buyer, 'Correct payment reference')
+  await utr.fill('012345678902')
+  await tap(buyer, 'Submit for approval')
+  await seen(buyer, 'Awaiting approval')
+  await owner.setViewportSize({ width: 320, height: 720 })
+  await tap(owner, 'Refresh payments')
+  await tap(owner, 'Approve')
+  assert.ok(await owner.getByRole('button', { name: 'Activate Pro' }).isDisabled())
+  await owner.getByRole('checkbox').check()
+  await checkLayout(owner, 'approval-mobile')
+  await tap(owner, 'Activate Pro')
+  await seen(owner, 'No payments awaiting review')
+  await tap(owner, 'History')
+  await seen(owner, 'approved')
+  await tap(buyer, 'Refresh payment status')
+  await seen(buyer, 'Back to debugger')
+  await buyer.close()
+  await owner.close()
+  console.log('Manual checkout, rejection, correction, approval and history passed.')
+}

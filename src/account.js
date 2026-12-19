@@ -117,13 +117,13 @@ export function useAccount() {
     const update = () => {
       if (!document.hidden) refresh(user).catch(() => {})
     }
-    const interval = setInterval(update, 120000)
+    const interval = setInterval(update, session?.review?.status === 'pending' ? 20000 : 120000)
     window.addEventListener('focus', update)
     return () => {
       clearInterval(interval)
       window.removeEventListener('focus', update)
     }
-  }, [user])
+  }, [user, session?.review?.status])
   useEffect(() => {
     if (!session?.subscription) return
     const timeout = setTimeout(
@@ -233,6 +233,13 @@ export function useAccount() {
     pay,
     members,
     list,
+    task,
+    request: (action, data) => call(action, data, user),
+    submitted: (review) => {
+      if (auth.currentUser?.uid !== user.uid) return
+      generation.current++
+      setSession((old) => old && { ...old, review })
+    },
     logout: () =>
       task('Signing out…', async () => {
         await signOut(auth)
@@ -240,7 +247,7 @@ export function useAccount() {
       }),
     check: () =>
       task('Checking…', async () => {
-        if (info.payments || session?.sandbox) await verify()
+        if ((info.payments || session?.sandbox) && session?.review?.status !== 'pending') await verify()
         else {
           await refresh()
           setMessage('Account status updated.')
