@@ -9,7 +9,7 @@
   min-width: 0;
 }
 .manualCheckout input, .reviewConfirm select {
-  border: 1px solid #554c67;
+  border: 1px solid var(--graphite);
   border-radius: 7px;
   background: var(--surface);
   padding: 10px 12px;
@@ -26,7 +26,7 @@
 }
 .scanCard, .reviewStatus, .paymentRow, .reviewEmpty {
   background: var(--panel);
-  border: 1px solid #3b344a;
+  border: 1px solid var(--rule);
   border-radius: 11px;
   padding: 16px;
 }
@@ -51,21 +51,21 @@
   font-weight: 600;
   padding: 6px 12px;
 }
-.reviewStatus strong { color: #ebc783; }
+.reviewStatus strong { color: var(--cream); }
 .paymentHead, .paymentFoot, .upiSummary { justify-content: space-between; }
 .accountDialog.reviewDashboard {
   max-width: 95vw;
   width: min(95vw, 700px);
 }
 .reviewDashboard small, .manualCheckout small, .reviewStatus small {
-  color: #c8c1d7;
+  color: var(--silver);
   line-height: 1.5;
 }
 .reviewTools > :last-child { margin-left: auto; }
 .reviewTools [aria-pressed="true"] {
-  background: #291e40;
-  border-color: #8065b0;
-  color: #e0ceff;
+  background: var(--shade);
+  border-color: var(--steel);
+  color: var(--cream);
 }
 .reviewTools b {
   padding: 1px 6px;
@@ -87,7 +87,7 @@
 .paymentHead strong { font-size: 16px; }
 .paymentHead { overflow-wrap: anywhere; align-items: flex-start; }
 .paymentRefs {
-  background: #0c0b11;
+  background: var(--recess);
   padding: 12px;
   border-radius: 7px;
   color: var(--sub);

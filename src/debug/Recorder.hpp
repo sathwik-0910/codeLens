@@ -49,7 +49,7 @@ template<class T> void value(ostream& out, const T& item, int depth = 0) {
     }
     out << ']';
   } else if constexpr (requires(T t) { typename T::value_type; t.pop(); t.size(); }) {
-    if constexpr (is_copy_constructible_v<typename T::value_type> && is_arithmetic_v<typename T::value_type>) {
+    if constexpr (is_arithmetic_v<typename T::value_type> || is_same_v<typename T::value_type, string>) {
       if (item.size() > 100) { out << "\"large container\""; return; }
       auto copy = item;
       out << '[' << copy.size();

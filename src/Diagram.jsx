@@ -53,7 +53,7 @@ function Network({ frame, value, mode }) {
           orient="auto"
           markerUnits="userSpaceOnUse"
         >
-          <path d="M0 0L7 3.5L0 7Z" fill="#aa89e6" />
+          <path d="M0 0L7 3.5L0 7Z" fill="var(--focus)" />
         </marker>
       </defs>
       {edges.map(({ a, b, tag }, i) => {
@@ -83,7 +83,7 @@ function Network({ frame, value, mode }) {
         return (
           <g key={i}>
             <path
-              stroke="#8065b0"
+              stroke="var(--steel)"
               d={path}
               strokeWidth={1.5}
               fill="none"
@@ -103,10 +103,10 @@ function Network({ frame, value, mode }) {
           <circle
             r={23}
             strokeWidth={1.7}
-            stroke={i === 0 ? '#cfb8ff' : '#8065b0'}
-            fill={i === 0 ? '#3b2a58' : '#252131'}
+            stroke={i === 0 ? 'var(--accent)' : 'var(--steel)'}
+            fill={i === 0 ? 'var(--selected)' : 'var(--cell)'}
           />
-          <text textAnchor="middle" dy=".34em" fontSize={value.length > 3 ? 11 : 15} fill="#e0ceff">
+          <text textAnchor="middle" dy=".34em" fontSize={value.length > 3 ? 11 : 15} fill="var(--cream)">
             {value.length > 5 ? value.slice(0, 4) + '…' : value}
           </text>
         </g>
@@ -244,7 +244,9 @@ function TraceDiagram({ frame, prior, v, mode }) {
   }
   const { values, cycle } =
     mode === 'chain' ? chain(frame, v.value) : { values: o.items.map((r) => label(frame, r)) }
-  const old = obj(prior, prior?.vars.find((a) => a.name === v.name)?.value)
+  const oldRef = prior?.vars.find((a) => a.name === v.name)?.value
+  const old = obj(prior, oldRef)
+  const oldNodes = mode === 'chain' && old ? chain(prior, oldRef).values : null
   if (mode === 'stack')
     return (
       <div className="tower">
@@ -267,7 +269,7 @@ function TraceDiagram({ frame, prior, v, mode }) {
   return (
     <div className="sequence">
       {values.map((val, i) => {
-        const modified = old && val !== label(prior, old.items[i])
+        const modified = old && val !== (oldNodes ? oldNodes[i] : label(prior, old.items[i]))
         const role =
           linked && i === 0
             ? 'head'
@@ -282,19 +284,17 @@ function TraceDiagram({ frame, prior, v, mode }) {
                   ? pointer.name + ' = ' + i
                   : '↓'
                 : ''
+        const cell = <Cell key={i} value={val} role={role} active={!!(role || modified)}
+          index={linked || queue || mode === 'set' ? null : i} />
+        if (!linked) return cell
         return (
-          <React.Fragment key={i}>
-            <Cell
-              value={val}
-              role={role}
-              active={!!(role || modified)}
-              index={linked || queue || mode === 'set' ? null : i}
-            />
-            {linked && <ArrowRight size={19} />}
-          </React.Fragment>
+          <div className="linkNode" key={i}>
+            {cell}
+            <ArrowRight size={16} />
+            {i === values.length - 1 && <small>{cycle == null ? 'null' : '↩ ' + values[cycle]}</small>}
+          </div>
         )
       })}
-      {linked && <small>{cycle == null ? 'null' : '↩ ' + values[cycle]}</small>}
     </div>
   )
 }
@@ -302,6 +302,7 @@ function TraceDiagram({ frame, prior, v, mode }) {
 function Structure({ item, slot, frame, prior, focused, onSelect }) {
   const mode = item && diagramKind(frame, item)
   const o = obj(frame, item?.value)
+  const size = mode === 'chain' ? chain(frame, item.value).values.length : o?.size
   const length = o ? o.items.length / (o.kind === 'map' || o.kind === 'object' ? 2 : 1) : 0
   const { state, badge } = item ? statusOf(frame, prior, item) : {}
   const scroll = useRef()
@@ -319,12 +320,10 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
       else if (active.bottom > bounds.bottom) area.scrollTop += active.bottom - bounds.bottom + 8
     }
   }, [frame, mode, state])
-  // Use the recording's maximum length so a later write won't shift the row.
+  // Keep cell widths consistent throughout the recording.
   const style = {
     '--cellText': slot.chars + 'ch',
     '--stackHeight': slot.stackRows ? (slot.stackRows * 51 + 10) + 'px' : undefined,
-    '--rowWidth': 'calc(34px + ' + Math.min(100, slot.size) +
-      ' * (max(var(--cell-min, 44px), ' + slot.chars + 'ch + 14px) + ' + (mode === 'linked' || mode === 'chain' ? 34 : 7) + 'px))',
   }
   if (!item)
     return (
@@ -349,10 +348,10 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
         <span className="scalarName">{item.name}</span>
         <span className="kindTag">
           {names[mode]}
-          {o && mode !== 'object' ? ' · ' + o.size : ''}
+          {o && mode !== 'object' ? ' · ' + size : ''}
         </span>
         {badge && <em className={'varBadge ' + state}>{badge}</em>}
-        {length < o?.size && <small>First {length} shown</small>}
+        {mode !== 'chain' && length < size && <small>First {length} shown</small>}
       </button>
       <div className="structureBody" ref={scroll}>
         {o ? (

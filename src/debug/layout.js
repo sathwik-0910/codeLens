@@ -1,8 +1,8 @@
-import { diagramKind, obj } from './model.js'
+import { chain, diagramKind, obj } from './model.js'
 
 // A slot belongs to a variable for its lifetime in one method invocation.
 // Plan once per recording, so jumping backwards gives exactly the same layout.
-// A growing collection can scroll inside its slot without moving the next row.
+// A collection can wrap inside its row without reordering neighboring slots.
 export function planMemory(frames) {
   const calls = []
   return frames.map((frame) => {
@@ -28,10 +28,9 @@ export function planMemory(frames) {
       slot.size = Math.max(slot.size, data.size)
       if (['array', 'queue', 'list', 'linked', 'set', 'chain'].includes(kind)) {
         if (slot.shape === 'box') slot.shape = 'row'
-        if (kind !== 'chain') {
-          for (const value of data.items) {
-            if (typeof value === 'string') slot.chars = Math.min(20, Math.max(slot.chars, value.length))
-          }
+        const values = kind === 'chain' ? chain(frame, item.value).values : data.items
+        for (const value of values) {
+          if (typeof value === 'string') slot.chars = Math.min(20, Math.max(slot.chars, value.length))
         }
       } else if (kind === 'matrix') {
         // Share the layout across this invocation, including the steps

@@ -102,6 +102,12 @@ try {
   assert.equal(await page.locator('.cell').count(), 5)
   await button('Last step').click()
   await shot('cpp')
+  await edit('#include <iostream>\n#include <list>\nint main(){std::list<int> nums={10,20,30};nums.push_back(40);std::cout << nums.back();}')
+  assert.equal((await exec('Debug')).trim(), '40')
+  await button('Last step').click()
+  assert.equal(await page.locator('.linkNode').count(), 4)
+  await checkList()
+  await shot('cpp-list')
   await edit('#include <iostream>\nint main(){ int n; std::cin >> n; std::cout << n*3; }')
   await page.locator('#stdin').fill('14')
   assert.equal((await exec()).trim(), '42')
@@ -249,7 +255,13 @@ try {
       .locator('.canvas ' + selector)
       .first()
       .waitFor({ timeout: 2500 })
+    if (id === 'linked') await checkList()
     await shot(id)
+  }
+  async function checkList() {
+    const body = page.locator('.structureBody').filter({has: page.locator('.linkNode')}).first()
+    assert.ok(await body.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1),
+      'Linked nodes, arrows and tail fit without inner scrollbars')
   }
   await button('Expand visualizer').click()
   await button('Restore editor').click()

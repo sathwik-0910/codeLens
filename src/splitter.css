@@ -4,7 +4,7 @@
   position: relative;
   touch-action: none;
   user-select: none;
-  background: #09080e;
+  background: var(--page);
   cursor: row-resize;
   min-height: 0;
   min-width: 0;
@@ -14,12 +14,12 @@
   content: '';
   width: 36px;
   height: 3px;
-  background: #554b68;
+  background: var(--graphite);
   border-radius: 6px;
 }
 .splitter[aria-orientation='vertical'] { cursor: col-resize; }
 .splitter[aria-orientation='vertical']::after { width: 3px; height: 36px; }
-.splitter:is(:focus-visible, :hover, .dragging) { background: #271d38; }
+.splitter:is(:focus-visible, :hover, .dragging) { background: var(--shade); }
 .splitter:is(:focus-visible, :hover, .dragging)::after { background: var(--accent); }
 .layout:has(.dragging) { user-select: none; }
 .layout, .leftPanel, .rightPanel, .consoleGrid { min-width: 0; }

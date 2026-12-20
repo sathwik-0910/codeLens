@@ -36,7 +36,7 @@
 }
 .historySearch {
   background: var(--surface);
-  border: 1px solid #554c67;
+  border: 1px solid var(--graphite);
   padding: 8px 12px;
   border-radius: 8px;
   color: var(--sub);
@@ -96,8 +96,8 @@
   grid-column: 2;
 }
 .historyEntry mark {
-  background: #3b2a58;
-  color: #e0ceff;
+  background: var(--selected);
+  color: var(--cream);
 }
 .historyEntry small {
   font-size: 11px;
@@ -149,12 +149,12 @@
   color: #f4aaa6;
 }
 .restoreCode {
-  color: #170d25;
+  color: var(--ink);
   background: var(--accent);
 }
 .restoreCode:hover:not(:disabled) {
-  background: #e0ceff;
-  color: #170d25;
+  background: var(--cream);
+  color: var(--ink);
 }
 @media (max-width: 940px) and (min-width: 781px), (max-width: 540px) {
   .file .historyTool span {

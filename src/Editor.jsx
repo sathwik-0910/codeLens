@@ -26,20 +26,20 @@ import { java } from '@codemirror/lang-java'
 import { tags } from '@lezer/highlight'
 
 const colors = HighlightStyle.define([
-  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: '#c79dff' },
-  { tag: [tags.typeName, tags.className, tags.standard(tags.name)], color: '#d5c2ff' },
+  { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: 'var(--lavender)', fontWeight: '600' },
+  { tag: [tags.typeName, tags.className, tags.standard(tags.name)], color: 'var(--accent)' },
   {
     tag: [
       tags.function(tags.variableName),
       tags.function(tags.propertyName),
       tags.definition(tags.propertyName),
     ],
-    color: '#f5cf86',
+    color: 'var(--cream)',
   },
-  { tag: [tags.number, tags.bool, tags.null], color: '#ffce70' },
-  { tag: [tags.string, tags.character], color: '#ecd499' },
-  { tag: [tags.comment], color: '#8e879e', fontStyle: 'italic' },
-  { tag: [tags.punctuation, tags.operator], color: '#b6afc5' },
+  { tag: [tags.number, tags.bool, tags.null], color: 'var(--gold)' },
+  { tag: [tags.string, tags.character], color: 'var(--sage)' },
+  { tag: [tags.comment], color: 'var(--dim)', fontStyle: 'italic' },
+  { tag: [tags.punctuation, tags.operator], color: 'var(--sub)' },
 ])
 const mark = StateEffect.define()
 const activeLine = StateField.define({

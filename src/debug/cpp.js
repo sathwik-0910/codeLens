@@ -157,7 +157,8 @@ export function decodeCpp(stream, token, sites) {
       function value(v, type) {
         if (!Array.isArray(v)) return String(v)
         const [size,...elements] = v
-        const kind = type.match(/^(?:std::)?(stack|queue|set|map|list)\s*</)?.[1] || 'array'
+        const container = type.match(/^(?:std::)?(?:unordered_)?(stack|queue|set|map|list)\s*</)?.[1]
+        const kind = container === 'list' ? 'linked' : container || 'array'
         if (kind === 'stack') elements.reverse()
         return heap.push([kind,type,elements.map(x=>value(x,'array')),size])-1
       }

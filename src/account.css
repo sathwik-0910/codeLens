@@ -25,8 +25,8 @@
 }
 .planButton {
   color: var(--accent);
-  border-color: #533d78;
-  background: #1f162f;
+  border-color: var(--rule);
+  background: var(--raised);
 }
 .userButton span {
   max-width: 105px;
@@ -50,7 +50,7 @@
 .accountDialog p {
   margin: 0;
   line-height: 1.6;
-  color: #d4cde2;
+  color: var(--silver);
 }
 .accountDialog button {
   flex-shrink: 0;
@@ -61,10 +61,10 @@
 .directoryControls button:last-child { margin-left: auto; }
 .accountDialog .accountNotice {
   padding: 10px 12px;
-  border: 1px solid #533d78;
+  border: 1px solid var(--rule);
   border-radius: 8px;
-  background: #1f162f;
-  color: #e0ceff;
+  background: var(--raised);
+  color: var(--cream);
   overflow-wrap: anywhere;
 }
 .priceGrid {
@@ -80,7 +80,7 @@
   min-height: 148px;
   height: auto;
   padding: 12px 16px;
-  background: #111018;
+  background: var(--editor);
   border-radius: 10px;
   gap: 3px;
 }
@@ -93,16 +93,16 @@
   font-weight: 580;
 }
 .priceGrid button[aria-pressed='true'] {
-  border-color: #bea0fa;
-  background: #291e40;
-  color: #e0ceff;
+  border-color: var(--focus);
+  background: var(--shade);
+  color: var(--cream);
 }
 .priceGrid button[aria-pressed='true'] small {
-  color: #cfb8ff;
+  color: var(--accent);
 }
 .upiLine {
   font-size: 12px;
-  color: #e6dff4;
+  color: var(--silver);
 }
 .upiLine svg,
 .profileRow svg {
@@ -114,22 +114,22 @@
   font-weight: 600;
 }
 .googleSign {
-  background: #f4f0fc;
-  color: #17151f;
+  background: var(--cream);
+  color: var(--panel);
 }
 .payBtn {
   background: var(--accent);
-  color: #291e40;
+  color: var(--shade);
   border-color: transparent;
 }
 button.payBtn:hover:not(:disabled),
 button.googleSign:hover:not(:disabled) {
-  background: #e0ceff;
-  color: #1f162f;
+  background: var(--cream);
+  color: var(--raised);
 }
 .lowKey {
   background: transparent;
-  color: #c8c1d7;
+  color: var(--silver);
 }
 .profileRow {
   gap: 12px;
@@ -172,7 +172,7 @@ button.googleSign:hover:not(:disabled) {
   max-width: 315px;
   font-size: 13px;
   line-height: 1.5;
-  color: #b9b1ca;
+  color: var(--sub);
 }
 .lockedViz .payBtn {
   flex-shrink: 0;
@@ -187,11 +187,11 @@ button.googleSign:hover:not(:disabled) {
 .exampleBoxes span {
   display: grid;
   width: 70px;
-  border: 1px solid #484059;
-  background: #17151f;
+  border: 1px solid var(--graphite);
+  background: var(--panel);
   border-radius: 9px;
   font: 12px var(--mono);
-  color: #b9b1ca;
+  color: var(--sub);
   gap: 6px;
   padding: 8px;
 }
@@ -200,12 +200,12 @@ button.googleSign:hover:not(:disabled) {
   color: var(--text);
 }
 .exampleBoxes span:last-child {
-  border-color: #9169db;
-  background: #291e40;
+  border-color: var(--steel);
+  background: var(--shade);
   color: var(--accent);
 }
 .exampleBoxes span:last-child b {
-  color: #e0ceff;
+  color: var(--cream);
 }
 @media (max-width: 970px) {
   .userButton span,
@@ -287,15 +287,15 @@ button.googleSign:hover:not(:disabled) {
   min-width: 0;
 }
 .planButton {
-  color: var(--gold);
-  background: #211a10;
-  border-color: #5f4926;
+  color: var(--cream);
+  background: var(--raised);
+  border-color: var(--rule);
 }
-.expires { font-size: 11px; border-left: 1px solid #604b2a; padding-left: 8px; }
-.recent { margin-left: 8px; color: var(--gold); font-size: 11px; font-style: normal; }
+.expires { font-size: 11px; border-left: 1px solid var(--rule); padding-left: 8px; }
+.recent { margin-left: 8px; color: var(--cream); font-size: 11px; font-style: normal; }
 .priceGrid { margin-top: 6px; }
 .priceGrid .equivalent, .planPreview b {
-  color: var(--gold);
+  color: var(--cream);
   font-size: 13px;
   letter-spacing: -.2px;
 }
@@ -306,17 +306,17 @@ button.googleSign:hover:not(:disabled) {
   border-radius: 5px;
   padding: 3px 8px;
   font: 650 10px 'Inter Variable', sans-serif;
-  color: #2b1f07;
-  background: var(--gold);
+  color: var(--ink);
+  background: var(--cream);
 }
-.lockedViz { background: radial-gradient(ellipse at 50% 47%, #20152e66, transparent 69%); }
-.exampleBoxes span:last-child { color: var(--gold); background: #251e13; border-color: #866332; }
-.exampleBoxes span:last-child b { color: #ffda91; }
+.lockedViz { background: radial-gradient(ellipse at 50% 47%, color-mix(in srgb, var(--steel) 15%, transparent), transparent 69%); }
+.exampleBoxes span:last-child { color: var(--cream); background: var(--raised); border-color: var(--steel); }
+.exampleBoxes span:last-child b { color: var(--cream); }
 .planPreview {
   position: relative;
   width: min(350px, 100%);
-  background: linear-gradient(130deg, #261b3d, #16131e 75%);
-  border: 1px solid #503a73;
+  background: linear-gradient(130deg, var(--shade), var(--editor) 75%);
+  border: 1px solid var(--rule);
   border-radius: 16px;
   padding: 22px;
   display: grid;
@@ -327,7 +327,7 @@ button.googleSign:hover:not(:disabled) {
 .planPreview strong { font-size: 18px; }
 .planPreview span { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; flex-wrap: wrap; }
 .planPreview .tool { position: absolute; top: 10px; right: 8px; }
-.planPreview .compare { color: #190f29; background: var(--accent); border: none; height: 35px; }
+.planPreview .compare { color: var(--ink); background: var(--accent); border: none; height: 35px; }
 @media (max-width: 1060px) {
   .expires { display: none; }
 }
