@@ -49,8 +49,8 @@ export async function testManual(browser, url) {
       return route.fulfill({ status: 403, json: {} })
     })
     await page.goto(url)
-    await tap(page, 'Sign in')
     await tap(page, 'Continue with Google')
+    await tap(page, 'My account')
     await seen(page, admin ? 'Owner access' : 'Free · Java and C++ runner')
   }
   assert.equal(await buyer.getByText('Payment approvals').count(), 0)

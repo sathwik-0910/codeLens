@@ -38,7 +38,7 @@ import Splitter from './Splitter'
 import HistoryDialog from './HistoryDialog'
 import { historyKey, saveExecution } from './history'
 import { useAccount } from './account.js'
-import { AccountButtons, AccountDialog, PlanPreview } from './Account.jsx'
+import { AccountButtons, AccountDialog, PlanPreview, Welcome } from './Account.jsx'
 import Diagram, { StepCue } from './Diagram'
 import { changed, diagramKind, explain, names, pick, summary } from './debug/model'
 import { planMemory } from './debug/layout'
@@ -338,13 +338,12 @@ function loadDraft(language) {
     : read('program', read(read('example', 'stack'), { source: javaStarter.source, input: javaStarter.input }))
 }
 
-function Workspace({ fontSize, resize, help, report, snapshotRef }) {
+function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const [language, setLanguage] = useState(() => read('language', 'java') === 'cpp' ? 'cpp' : 'java')
   const cpp = language === 'cpp'
   const starter = cpp ? cppStarter : javaStarter
   const [draft, setDraft] = useState(() => loadDraft(language))
   const { source, input } = draft
-  const account = useAccount()
   const [historyOpen, setHistoryOpen] = useState(false)
   const storageKey = historyKey(account.user?.uid) + (cpp ? '.cpp' : '')
   const baseline = starter
@@ -946,13 +945,28 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
   )
 }
 function App() {
+  const account = useAccount()
+  const [guest, setGuest] = useState(() => {
+    try { return sessionStorage.getItem('cl1.guest') === '1' } catch { return false }
+  })
+  useEffect(() => {
+    if (!account.user) return
+    setGuest(false)
+    try { sessionStorage.removeItem('cl1.guest') } catch {}
+  }, [account.user])
+  function skipLogin() {
+    setGuest(true)
+    try { sessionStorage.setItem('cl1.guest', '1') } catch {}
+  }
   const [help, setHelp] = useState(false)
   const [reporting, setReporting] = useState(false)
   const [font, setFont] = useState(() => read('size', 15))
   const snapshotRef = useRef(null)
+  if (!account.user && !guest) return <Welcome account={account} onGuest={skipLogin} />
   return (
     <>
       <Workspace
+        account={account}
         fontSize={font}
         resize={(d) => {
           save('size', font + d)

@@ -1687,7 +1687,7 @@ a {
   overflow: hidden;
   mix-blend-mode: screen;
 }
-.topbar .brand .loopLogo img {
+.brand .loopLogo img {
   filter: saturate(0.68) hue-rotate(-32deg);
   position: absolute;
   width: 162%;

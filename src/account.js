@@ -46,6 +46,7 @@ function openCheckout(order) {
 
 export function useAccount() {
   const [info, setInfo] = useState({})
+  const [ready, setReady] = useState(false)
   const [user, setUser] = useState(null)
   const [session, setSession] = useState(null)
   const [busy, setBusy] = useState('')
@@ -74,11 +75,17 @@ export function useAccount() {
       .then((data) => {
         if (done) return
         setInfo(data)
-        if (!data.config) return
+        if (!data.config) {
+          setInfo({ ...data, config: null })
+          setReady(true)
+          return
+        }
         auth ??= getAuth(initializeApp(data.config))
         off = onAuthStateChanged(auth, (current) => {
+          if (done) return
           generation.current++
           setUser(current)
+          setReady(true)
           setMembers(null)
           setSession(null)
           if (current)
@@ -87,7 +94,10 @@ export function useAccount() {
         })
       })
       .catch(() => {
-        if (!done) setInfo({ config: null, failed: true })
+        if (!done) {
+          setInfo({ config: null, failed: true })
+          setReady(true)
+        }
       })
     return () => {
       done = true
@@ -202,6 +212,7 @@ export function useAccount() {
   }
   return {
     info,
+    ready,
     user,
     session,
     active,

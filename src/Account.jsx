@@ -87,7 +87,42 @@ function Directory({ a }) {
     </>
   )
 }
-function Login({ a }) {
+export function Welcome({ account: a, onGuest }) {
+  return (
+    <div className="welcome" role="main">
+      <section className="welcomeCard" aria-labelledby="welcomeTitle">
+        <div className="intro">
+          <div className="brand">
+            <span className="loopLogo"><img src="/codenloop.jpg" alt="" /></span>
+            CodeLens
+          </div>
+          <h2>See your code<br /> <em>step by step.</em></h2>
+          <div className="introDemo" aria-label="Example. Doubling the second value changes 4 to 8.">
+            <code><b>int</b>[] a = {'{2, 4, 6}'};</code>
+            <code>a[<b>1</b>] *= 2;</code>
+            <div className="introArray">
+              {[2, 8, 6].map((v, i) => (
+                <span key={i}><small>[{i}]</small><b>{v}</b></span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="entry">
+          <h1 id="welcomeTitle">{a.ready ? 'Sign in to CodeLens' : 'Opening CodeLens'}</h1>
+          <p>Run Java and C++ for free. Sign in to access your plan on any device.</p>
+          {!a.ready ? <div role="status">Checking your session…</div> : (
+            <>
+              <Login a={a} onGuest={onGuest} />
+              {(a.busy || a.message) && <div role="status">{a.busy || a.message}</div>}
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Login({ a, onGuest }) {
   return (
     <>
       <button className="googleSign" disabled={!a.info.config || !!a.busy} onClick={a.login}>
@@ -108,6 +143,9 @@ function Login({ a }) {
         </svg>
         Continue with Google
       </button>
+      {onGuest && <button className="lowKey" onClick={onGuest} disabled={!!a.busy}>
+        Skip for now <ArrowRight />
+      </button>}
       {a.info.failed ? (
         <div className="accountNotice" role="alert">
           The sign-in service did not load. You can still run Java and C++ for free.
@@ -129,6 +167,18 @@ function Login({ a }) {
     </>
   )
 }
+// Display-only reference prices in rupees. Checkout always uses the plan amount in paise.
+const regularPrice = { pro: 39, max: 79 }
+function OfferPrice({ id }) {
+  const current = plans[id].amount / 100
+  return (
+    <span className="offerPrice">
+      <s aria-label={'Regular price ₹' + regularPrice[id]}>₹{regularPrice[id]}</s>
+      <strong aria-label={'Now ₹' + current}>₹{current}</strong>
+    </span>
+  )
+}
+
 function Pricing({ a }) {
   const [phone, setPhone] = useState('')
   const sandbox = a.session?.sandbox
@@ -156,7 +206,7 @@ function Pricing({ a }) {
                   {p.name}
                   {a.choice === id && <Check size={16} />}
                 </span>
-                <strong>₹{p.amount / 100}</strong>
+                <OfferPrice id={id} />
                 <small>for {p.months} months</small>
                 <b className="equivalent">₹{(p.amount / 100 / p.months).toFixed(2)}/month</b>
                 {id === 'max' && <i className="bestValue">Best value</i>}
@@ -227,8 +277,8 @@ export function PlanPreview({ account: a, ran }) {
     <aside className="planPreview" aria-label="Debugger plans">
       <button className="tool" aria-label="Dismiss offer" onClick={() => setOpen(false)}><X size={15} /></button>
       <strong>Explore every step</strong>
-      {Object.values(plans).map(p => (
-        <span key={p.name}>{p.name} · ₹{p.amount/100} for {p.months} months
+      {Object.entries(plans).map(([id, p]) => (
+        <span key={id}>{p.name} <OfferPrice id={id} /> {p.months} months
           <b>₹{(p.amount/100/p.months).toFixed(2)}/mo</b>
         </span>
       ))}

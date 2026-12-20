@@ -39,6 +39,7 @@ async function choose(text, key) {
 try {
   await page.route('**/api/lens?*', route => route.fulfill({ json: { config:null } }))
   await page.goto(server.resolvedUrls.local[0])
+  await page.getByRole('button', { name: 'Skip for now' }).click()
   await locate('.cm-content').waitFor()
   const width = await size('.leftPanel', 'width')
   const height = await size('.stage', 'height')

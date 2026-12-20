@@ -1,3 +1,76 @@
+.welcome {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 25% 40%, #1d2932, transparent 58%), var(--page);
+}
+.welcomeCard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(870px, 100%);
+  background: var(--editor);
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 28px 80px #0004;
+}
+.welcome .intro, .welcome .entry {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(32px, 4vw, 52px);
+}
+.welcome .intro {
+  gap: 32px;
+  border-right: 1px solid var(--rule);
+  background: radial-gradient(#36424c 0.8px, transparent 1px) 0 0 / 20px 20px, var(--recess);
+}
+.welcome .brand { font-size: 22px; }
+.welcome h2 {
+  font-size: clamp(32px, 4vw, 46px);
+  font-weight: 620;
+  letter-spacing: -0.055em;
+  line-height: 1.07;
+  color: var(--cream);
+  margin: 0;
+}
+.welcome em { color: var(--sage); font-style: normal; }
+.introDemo {
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.introDemo code { display: block; font: 15px/1.9 var(--mono); }
+.introDemo code b { color: var(--gold); }
+.introArray { display: flex; gap: 10px; margin-top: 12px; }
+.introArray span { text-align: center; flex: 1; font: 16px var(--mono); }
+.introArray b {
+  display: block;
+  margin-top: 5px;
+  padding: 9px;
+  border-radius: 7px;
+  background: var(--cell);
+  border: 1px solid var(--rule);
+}
+.introArray span:nth-child(2) b { color: var(--sage); background: #29483F; border-color: #639E89; }
+.welcome .entry { gap: 12px; }
+.welcome h1 { margin: 0; font-size: 26px; letter-spacing: -.04em; color: var(--cream); }
+.welcome p { margin: 0 0 12px; line-height: 1.6; color: var(--sub); }
+.welcome button { min-height: 44px; font-size: 14px; border-radius: 9px; }
+.welcome .entry small { margin-top: 12px; line-height: 1.65; color: var(--dim); }
+.welcome .entry [role=status], .welcome .accountNotice { color: var(--tan); line-height: 1.5; }
+.welcome .accountNotice button { margin-top: 8px; width: 100%; }
+@media (max-width: 740px) {
+  .welcome { padding: 16px; }
+  .welcomeCard { width: min(440px, 100%); grid-template-columns: minmax(0, 1fr); }
+  .welcome .intro { border: 0; border-bottom: 1px solid var(--rule); gap: 18px; }
+  .welcome .intro, .welcome .entry { padding: 25px 22px; }
+  .welcome h1 { font-size: 22px; }
+  .welcome h2 { font-size: 30px; }
+  .introDemo { display: none; }
+}
 .accountbar,
 .memberCount,
 .upiLine,
@@ -325,7 +398,18 @@ button.googleSign:hover:not(:disabled) {
 }
 .lockedViz:has(.planPreview) > :not(.planPreview) { display: none; }
 .planPreview strong { font-size: 18px; }
-.planPreview span { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; flex-wrap: wrap; }
+.planPreview > span { display: flex; align-items: center; justify-content: space-between; font-size: 13px; gap: 5px; flex-wrap: wrap; }
+.priceGrid .offerPrice, .planPreview .offerPrice {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.offerPrice s { color: var(--sub); text-decoration-thickness: 1.5px; }
+.priceGrid s { font-size: 16px; }
+.offerPrice strong { color: var(--gold); font-weight: 700; }
+.planPreview .offerPrice strong { font-size: 16px; }
 .planPreview .tool { position: absolute; top: 10px; right: 8px; }
 .planPreview .compare { color: var(--ink); background: var(--accent); border: none; height: 35px; }
 @media (max-width: 1060px) {
