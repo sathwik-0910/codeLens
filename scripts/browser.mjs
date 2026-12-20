@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { preview } from 'vite'
 import { testBundle, stubAccount } from '../tests/browser-services.js'
 import { examples } from '../src/examples.js'
+import { substring } from '../tests/coverage.js'
 import assert from 'node:assert/strict'
 
 const outDir = await testBundle()
@@ -116,6 +117,43 @@ try {
   assert.equal(await text('.step'), 'Step 1 / 18')
   assert.equal(await page.getByLabel('Examples', { exact: true }).count(), 0)
   assert.equal(await page.getByLabel('Diagram type', { exact: true }).count(), 0)
+  await edit(substring.source)
+  assert.match(await text('.inputLabel'), /2 strings/)
+  await page.locator('#stdin').fill('')
+  assert.match(await exec('Debug'), /Enter 2 strings.*0 provided/)
+  await page.locator('#stdin').fill(substring.input)
+  assert.equal((await exec('Debug')).trim(), substring.output)
+  assert.equal(await text('.step'), 'Step 1 / 104')
+  assert.equal(await page.locator('.loops .group').count(), 6)
+  const scrub = (step) => page.getByLabel('Execution step').fill(String(step))
+  await scrub(6)
+  assert.equal(await text('.line'), 'Ln 13')
+  assert.equal(await page.locator('.matrix .cell').count(), 36)
+  assert.match(await text('.message'), /6 rows and 6 columns/)
+  await scrub(12)
+  assert.equal(await text('.matrix .cell.lit'), '1')
+  assert.match(await text('.message'), /dp\[1\]\[1\]/)
+  await scrub(18)
+  assert.equal(await text('.matrix .cell.lit'), '0')
+  assert.match(await text('.message'), /dp\[1\]\[2\]/)
+  const matrixVisible = () => page.locator('.matrix .cell.lit').evaluate(cell => {
+    const box = cell.getBoundingClientRect()
+    return [cell.closest('.canvas'), cell.closest('.structureBody')].every(parent => {
+      const area = parent.getBoundingClientRect()
+      return box.top >= area.top && box.bottom <= area.bottom && box.right <= area.right
+    })
+  })
+  assert.ok(await matrixVisible())
+  await shot('substring')
+  await page.setViewportSize({ width: 390, height: 800 })
+  await scrub(96)
+  await scrub(18)
+  assert.ok(await matrixVisible())
+  await shot('substring-mobile')
+  await page.setViewportSize({ width: 1360, height: 820 })
+  await button('Last step').click()
+  assert.equal(await text('.step'), 'Step 104 / 104')
+  await page.locator('#stdin').fill('')
   const arrayProgram = [
     'import java.util.Scanner;',
     'class Main {',

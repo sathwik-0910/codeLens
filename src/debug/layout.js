@@ -8,7 +8,7 @@ export function planMemory(frames) {
   return frames.map((frame) => {
     const depth = frame.calls.length
     calls.length = depth + 1
-    if (!calls[depth] || frame.action === 'call') calls[depth] = { slots: [] }
+    if (!calls[depth] || frame.action === 'call') calls[depth] = { slots: [], layout: {} }
     const call = calls[depth]
     const previous = call.frame
     const live = new Map(frame.vars.map((v) => [v.name, v]))
@@ -33,11 +33,19 @@ export function planMemory(frames) {
             if (typeof value === 'string') slot.chars = Math.min(20, Math.max(slot.chars, value.length))
           }
         }
+      } else if (kind === 'matrix') {
+        // Share the layout across this invocation, including the steps
+        // before the matrix appears, so the scalar boxes never jump.
+        call.layout.compact = true
+        slot.shape = 'large'
+        for (const ref of data.items)
+          for (const value of obj(frame, ref)?.items || [])
+            if (typeof value === 'string') slot.chars = Math.min(20, Math.max(slot.chars, value.length))
       } else if (kind === 'stack' && slot.shape !== 'large') slot.shape = 'stack'
       else slot.shape = 'large'
     }
     call.slots = slots
     call.frame = frame
-    return { previous, slots: slots.map((slot) => ({ item: live.get(slot.name), slot })) }
+    return { previous, layout: call.layout, slots: slots.map((slot) => ({ item: live.get(slot.name), slot })) }
   })
 }

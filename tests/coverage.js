@@ -1,5 +1,50 @@
 // Cases exercised against the shipped Java compiler, outside the UI.
+export const substring = {
+  title: 'Longest common substring using a dynamically sized matrix',
+  source: `import java.util.*;
+
+class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        String s1 = sc.next();
+        String s2 = sc.next();
+
+        int n = s1.length();
+        int m = s2.length();
+
+        int[][] dp = new int[n + 1][m + 1];
+
+        int max = 0;
+        int end = 0;
+
+        for (int i = 1; i <= n; i++) {
+            for (int j = 1; j <= m; j++) {
+
+                if (s1.charAt(i - 1) == s2.charAt(j - 1)) {
+                    dp[i][j] = 1 + dp[i - 1][j - 1];
+
+                    if (dp[i][j] > max) {
+                        max = dp[i][j];
+                        end = i;
+                    }
+                } else {
+                    dp[i][j] = 0;
+                }
+            }
+        }
+
+        System.out.println("Length: " + max);
+        System.out.println("Substring: " + s1.substring(end - max, end));
+    }
+}`,
+  input: 'abcde abfce',
+  output: 'Length: 2\nSubstring: ab',
+  passes: [5, 5, 5, 5, 5, 5],
+}
+
 export const programs = [
+  substring,
   {
     title: 'Nested and skipped loops',
     source: `int total = 0;

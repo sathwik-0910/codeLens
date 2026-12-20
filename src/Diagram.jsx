@@ -2,6 +2,7 @@ import React, { useId, useLayoutEffect, useRef } from 'react'
 import { ArrowRight, ArrowLeft, Braces } from 'lucide-react'
 import {
   activeIndex,
+  matrixWrite,
   changed,
   diagramKind,
   fields,
@@ -151,6 +152,7 @@ function statusOf(frame, prior, item) {
   if (changed(frame, prior, item)) {
     return { state: 'updated', badge: 'Updated', prevText: summary(prior, prev.value) }
   }
+  if (matrixWrite(frame, item)) return { state: 'updated', badge: 'Written', prevText: null }
   const escaped = item.name.replaceAll('$', '\\$')
   const used = frame?.code && new RegExp('(?:^|[^\\w$])' + escaped + '(?:$|[^\\w$])').test(frame.code)
   return used
@@ -221,6 +223,7 @@ function TraceDiagram({ frame, prior, v, mode }) {
   if (mode === 'map') return <Rows rows={pairs(o.items).map((p) => p.map((r) => summary(frame, r)))} />
   if (mode === 'matrix') {
     const before = obj(prior, prior?.vars.find((a) => a.name === v.name)?.value)
+    const write = matrixWrite(frame, v)
     return (
       <div className="matrix">
         {o.items.map((ref, i) => (
@@ -230,7 +233,8 @@ function TraceDiagram({ frame, prior, v, mode }) {
               <Cell
                 key={j}
                 value={label(frame, r)}
-                active={!!before && r !== obj(prior, before.items[i])?.items[j]}
+                active={(write?.row === i && write.col === j) ||
+                  (!!before && r !== obj(prior, before.items[i])?.items[j])}
               />
             ))}
           </div>
@@ -310,6 +314,10 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
       active = cell.getBoundingClientRect()
     if (active.left < bounds.left) area.scrollLeft += active.left - bounds.left - 8
     else if (active.right > bounds.right) area.scrollLeft += active.right - bounds.right + 8
+    if (mode === 'matrix') {
+      if (active.top < bounds.top) area.scrollTop += active.top - bounds.top - 8
+      else if (active.bottom > bounds.bottom) area.scrollTop += active.bottom - bounds.bottom + 8
+    }
   }, [frame, mode, state])
   const style = { '--stackRows': Math.min(4, Math.max(1, slot.size)), '--cellText': slot.chars + 'ch' }
   if (!item)
@@ -322,6 +330,7 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
   return (
     <section
       data-variable={item.name}
+      data-kind={mode}
       style={style}
       className={'structure ' + slot.shape + ' ' + state + (focused ? ' focused' : '')}
     >
@@ -352,7 +361,17 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
 
 export default function Diagram({ frame, memory, selected, onSelect, printed }) {
   const ref = useRef()
-  // Only explicit selection moves the viewport. Ordinary steps never recenter it.
+  // Scroll only enough to reveal an off-screen matrix write. Never recenter
+  // the board on every step or override an explicit variable selection.
+  useLayoutEffect(() => {
+    const board = ref.current
+    if (selected || !memory?.layout.compact) return
+    const cell = board.querySelector('.matrix .cell.lit')
+    if (!cell) return
+    const active = cell.getBoundingClientRect(), bounds = board.getBoundingClientRect()
+    if (active.top < bounds.top) board.scrollTop += active.top - bounds.top - 6
+    else if (active.bottom > bounds.bottom) board.scrollTop += active.bottom - bounds.bottom + 6
+  }, [memory, selected])
   useLayoutEffect(() => {
     const board = ref.current
     if (!selected) return
@@ -378,7 +397,7 @@ export default function Diagram({ frame, memory, selected, onSelect, printed }) 
           }
         />
       ) : (
-        <div className="scopeTray" role="group" aria-label="Variables in memory">
+        <div className={memory.layout.compact ? 'scopeTray compact' : 'scopeTray'} role="group" aria-label="Variables in memory">
           {memory.slots.map(({ item, slot }) => {
             if (!item && slot.shape === 'box')
               return <div key={slot.name} className="scalar reserved" aria-hidden="true" />

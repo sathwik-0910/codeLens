@@ -739,8 +739,43 @@ button.scalar:hover:not(:disabled) {
 .matrix .unit {
   margin: 0;
 }
+.scopeTray.compact {
+  grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr));
+  gap: 6px;
+}
+.compact .scalar {
+  height: 34px;
+  padding: 3px 6px;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  border-radius: 7px;
+}
+.compact .scalarHead { min-width: 0; }
+.compact .scalarType, .compact .scalar .varBadge { display: none; }
+.compact .scalar strong {
+  font-size: 13px;
+  line-height: 22px;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+.structure[data-kind='matrix'] .structTitle { height: 28px; }
+.structure[data-kind='matrix'] .structureBody {
+  height: auto;
+  max-height: clamp(168px, 30vh, 300px);
+  padding: 6px 8px;
+}
+.matrix, .matrix .sequence {
+  gap: 3px;
+}
+.matrix .sequence {
+  padding: 0;
+}
 .matrix .cell {
-  min-width: 54px;
+  width: max(4.5ch, calc(var(--cellText, 0px) + 12px));
+  min-width: 31px;
+  line-height: 23px;
+  font-size: 13px;
+  border-radius: 5px;
 }
 .matrix .sequence small {
   width: 26px;

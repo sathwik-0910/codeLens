@@ -2,10 +2,30 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { examples } from '../src/examples.js'
+import { substring } from './coverage.js'
 import { instrument, decode } from '../src/debug/instrument.js'
 import { timeline, inputHint, inputError } from '../src/debug/timeline.js'
 import { pick, diagramKind, network, chain, label, summary } from '../src/debug/model.js'
 const samples = JSON.parse(readFileSync('src/samples.json', 'utf8'))
+
+test('matrix dimensions stay intact in the debugger, including computed and nested sizes', () => {
+  const { debug, sites } = instrument(substring.source, '', '')
+  assert.ok(debug.includes('new int[n + 1][m + 1];__SW.hit('))
+  assert.deepEqual(sites.filter(s => s.line === 13).map(s => s.code),
+    ['int[][] dp = new int[n + 1][m + 1];'])
+  assert.equal(sites.at(-1).line, 35)
+  const declaration = 'int[][][] a = new int[n][widths[i] + 1] /* ] */\n [Math.max(1, n)];'
+  const nested = instrument(declaration + '\na[0][0][0] = 1;', '', '')
+  assert.ok(nested.debug.includes(declaration + '__SW.hit('))
+  assert.equal(nested.sites[1].line, 3)
+  assert.equal(nested.sites[1].code, 'a[0][0][0] = 1;')
+})
+test('consecutive scanner reads explain missing text tokens', () => {
+  const hint = inputHint(substring.source)
+  assert.equal(hint.count, 2)
+  assert.match(inputError('No token available', hint, ''), /2 strings.*0 provided.*abcde abfce/)
+  assert.match(inputError('No token available', hint, 'abcde'), /1 provided/)
+})
 
 test('scanner hint recognizes a fixed count and ignores strings or comments', () => {
   assert.equal(inputHint('// System.in\nSystem.out.print("System.in");'), null)

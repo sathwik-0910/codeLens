@@ -124,6 +124,19 @@ export function pick(frame, selected, prior, previousName) {
   return vars.map((v) => ({ v, s: score(v) })).sort((a, b) => b.s - a.s)[0]?.v
 }
 
+// Keep a matrix assignment visible even if it writes the same value (often 0).
+export function matrixWrite(frame, variable) {
+  const match = frame.code?.match(
+    /^\s*([\w$]+)\s*\[\s*([\w$]+)\s*\]\s*\[\s*([\w$]+)\s*\]\s*=(?!=)/,
+  )
+  if (!match || match[1] !== variable.name) return
+  const index = key => Number(frame.vars.find(v => v.name === key)?.value ?? key)
+  const row = index(match[2]), col = index(match[3])
+  const ref = obj(frame, variable.value)?.items[row]
+  const value = obj(frame, ref)?.items[col]
+  if (value !== undefined) return { row, col, value: label(frame, value) }
+}
+
 export function activeIndex(frame, v, prior) {
   const values = obj(frame, v?.value)?.items
   if (!values) return null
@@ -307,6 +320,17 @@ export function explain(source, frame, prior, output, priorStep = prior) {
         .slice(0, 100)
     )
   const ids = new Set(code.match(/[\w$]+/g))
+  for (const v of vars) {
+    if (!ids.has(v.name) || diagramKind(frame, v) !== 'matrix') continue
+    const write = matrixWrite(frame, v)
+    if (write) return 'Store ' + write.value + ' in ' + v.name + '[' + write.row + '][' + write.col + '].'
+    if (action === 'declare' && !prior?.vars.some(p => p.name === v.name)) {
+      const rows = obj(frame, v.value)
+      const cols = obj(frame, rows.items[0])?.size
+      if (cols != null && rows.items.every(r => obj(frame, r)?.size === cols))
+        return 'Create ' + v.name + ' with ' + rows.size + ' rows and ' + cols + ' columns.'
+    }
+  }
   const array = vars.find(
     (v) => obj(frame, v.value)?.kind === 'array' && ids.has(v.name) && changed(frame, prior, v),
   )

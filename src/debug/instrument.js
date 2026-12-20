@@ -14,6 +14,39 @@ const classLike = (n) => /^(Class|Interface|Enum|Record)Declaration$/.test(n.nam
 const def = (n) => n?.getChild('Definition')
 const methods = (n) => bodyOf(n)?.getChildren('MethodDeclaration') ?? []
 
+// Lezer can end a declaration inside the second dimension of new int[n][m + 1].
+// Hide only the later sizes from the parser. Keep every offset and line break
+// so probes and the Java compiler still see the original expressions.
+function parseJava(code) {
+  const tree = parser.parse(code)
+  const later = new Set()
+  tree.iterate({
+    enter(node) {
+      if (node.name !== 'ArrayCreationExpression') return
+      const dimensions = node.node.getChildren('Dimension')
+      if (dimensions.length > 1) later.add(dimensions[1].from)
+    },
+  })
+  if (!later.size) return tree.topNode
+  const tokens = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s]/g
+  let start = 0, depth = 0, nextSize = false, end = 0, masked = ''
+  for (const { 0: token, index } of code.matchAll(tokens)) {
+    if (token.startsWith('//') || token.startsWith('/*')) continue
+    if (!depth && token === '[' && (later.has(index) || nextSize)) {
+      start = index + 1
+      depth = 1
+    } else if (depth && token === '[') depth++
+    else if (depth && token === ']' && --depth === 0) {
+      masked += code.slice(end, start) + code.slice(start, index).replace(/[^\r\n]/g, ' ')
+      end = index
+      nextSize = true
+      continue
+    }
+    nextSize = false
+  }
+  return end ? parser.parse(masked + code.slice(end)).topNode : tree.topNode
+}
+
 // All insertions preserve source line numbers, including wrapped single-line bodies.
 export function instrument(source, recorder, token, wrapped = false) {
   // Lezer tokenizes adjacent generic closers as shift operators in declarations.
@@ -29,7 +62,7 @@ export function instrument(source, recorder, token, wrapped = false) {
     parsed += source[i]
   }
   offsets.push(source.length)
-  const root = parser.parse(parsed).topNode
+  const root = parseJava(parsed)
   const text = (n) => (n ? source.slice(offsets[n.from], offsets[n.to]) : '')
   const line = (n) => parsed.slice(0, n.from).split('\n').length
   const edits = []

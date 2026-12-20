@@ -687,7 +687,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
                   value={input}
                   aria-label="Standard input"
                   placeholder={
-                    hint.count && hint.count <= 12
+                    hint.example ? 'e.g. ' + hint.example : hint.count && hint.count <= 12
                       ? 'e.g. ' + Array.from({ length: hint.count }, (_, i) => i + 1).join(' ')
                       : 'Enter values here'
                   }

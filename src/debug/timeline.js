@@ -46,6 +46,10 @@ export function inputHint(source) {
   const reads = [...code.matchAll(/\.next(Int|Long|Line|Short|Double|Float|Byte|Boolean)?\(/g)]
   const count = reads.length
   const integer = reads.every((m) => /^(Int|Long|Short|Byte)$/.test(m[1]))
+  // Two consecutive next() reads consume two whitespace-separated tokens.
+  // Keep the hint advisory, so optional input never prevents execution.
+  if (count === 2 && /String[\w$]+=([\w$]+)\.next\(\);String[\w$]+=\1\.next\(\);/.test(code))
+    return { label: '2 strings', count, example: 'abcde abfce' }
   if (count === 1 && integer) {
     const before = code.slice(0, reads[0].index)
     const header = before.match(
@@ -77,7 +81,9 @@ export function inputError(error, hint, input) {
         hint.label +
         ' in Input (' +
         supplied +
-        ' provided), then run again.'
+          ' provided).' +
+          (hint.example ? ' Try "' + hint.example + '".' : '') +
+          ' Then run again.'
       )
     return 'The program needs more input. Add the next value in Input and run again.'
   }
