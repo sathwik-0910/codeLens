@@ -319,7 +319,13 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
       else if (active.bottom > bounds.bottom) area.scrollTop += active.bottom - bounds.bottom + 8
     }
   }, [frame, mode, state])
-  const style = { '--stackRows': Math.min(4, Math.max(1, slot.size)), '--cellText': slot.chars + 'ch' }
+  // Use the recording's maximum length so a later write won't shift the row.
+  const style = {
+    '--cellText': slot.chars + 'ch',
+    '--stackHeight': slot.stackRows ? (slot.stackRows * 51 + 10) + 'px' : undefined,
+    '--rowWidth': 'calc(34px + ' + Math.min(100, slot.size) +
+      ' * (max(var(--cell-min, 44px), ' + slot.chars + 'ch + 14px) + ' + (mode === 'linked' || mode === 'chain' ? 34 : 7) + 'px))',
+  }
   if (!item)
     return (
       <div aria-hidden="true" className={'structure reserved ' + slot.shape} style={style}>

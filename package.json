@@ -12,6 +12,7 @@
     "test:java": "npm run build && node scripts/samples.mjs",
     "samples": "npm run build && node scripts/samples.mjs --write",
     "test:browser": "npm run build && node scripts/browser.mjs",
+    "test:workspace": "npm run build && node scripts/workspace.mjs",
     "test:firebase": "firebase emulators:exec --project demo-codelens --only auth,firestore \"node scripts/emulators.mjs\""
   },
   "type": "module",

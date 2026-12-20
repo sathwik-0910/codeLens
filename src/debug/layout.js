@@ -19,7 +19,7 @@ export function planMemory(frames) {
     const names = new Set(slots.map((slot) => slot.name))
     for (const { name } of frame.vars)
       if (!names.has(name)) slots.push({ name, shape: 'box', size: 0, chars: 0 })
-    for (const slot of slots) {
+    for (const [index, slot] of slots.entries()) {
       const item = live.get(slot.name)
       if (!item) continue
       const data = obj(frame, item.value)
@@ -41,7 +41,12 @@ export function planMemory(frames) {
         for (const ref of data.items)
           for (const value of obj(frame, ref)?.items || [])
             if (typeof value === 'string') slot.chars = Math.min(20, Math.max(slot.chars, value.length))
-      } else if (kind === 'stack' && slot.shape !== 'large') slot.shape = 'stack'
+      } else if (kind === 'stack' && slot.shape !== 'large') {
+        slot.shape = 'stack'
+        // Leave room for growth only while another box follows this stack.
+        if (index < slots.length - 1)
+          slot.stackRows = Math.max(slot.stackRows || 0, Math.min(4, data.size))
+      }
       else slot.shape = 'large'
     }
     call.slots = slots

@@ -17,7 +17,10 @@ import {
   indentUnit,
 } from '@codemirror/language'
 import { history, historyKeymap, defaultKeymap, indentWithTab } from '@codemirror/commands'
-import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
+import {
+  acceptCompletion, autocompletion, closeBrackets, closeBracketsKeymap, closeCompletion,
+} from '@codemirror/autocomplete'
+import { suggestions } from './completions'
 import { cpp } from '@codemirror/lang-cpp'
 import { java } from '@codemirror/lang-java'
 import { tags } from '@lezer/highlight'
@@ -76,6 +79,12 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
           }),
           history(),
           language === 'cpp' ? cpp() : java(),
+          autocompletion({
+            override: [suggestions(language)],
+            activateOnTypingDelay: 100,
+            maxRenderedOptions: 24,
+            interactionDelay: 40,
+          }),
           indentOnInput(),
           bracketMatching(),
           closeBrackets(),
@@ -89,7 +98,8 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
           EditorView.theme({}, { dark: true }),
           editable.of(EditorState.readOnly.of(false)),
           EditorView.contentAttributes.of({ 'aria-label': language === 'cpp' ? 'C++ source code' : 'Java source code', spellcheck: 'false' }),
-          keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+          keymap.of([{ key: 'Tab', run: acceptCompletion }, ...closeBracketsKeymap,
+            ...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) handles.current.onChange(u.state.doc.toString())
           }),
@@ -101,6 +111,7 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
   }, [])
   useLayoutEffect(() => {
     const cm = view.current
+    if (busy) closeCompletion(cm)
     const valid = line > 0 && line <= cm.state.doc.lines
     const effects = [mark.of(valid ? line : 0), editable.reconfigure(EditorState.readOnly.of(busy))]
     if (valid)

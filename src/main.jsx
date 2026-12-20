@@ -34,6 +34,7 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
 import Editor from './Editor'
+import Splitter from './Splitter'
 import HistoryDialog from './HistoryDialog'
 import { historyKey, saveExecution } from './history'
 import { useAccount } from './account.js'
@@ -114,6 +115,15 @@ function Help({ close }) {
           <b>History</b> saves your last 30 distinct runs and their input in this browser. Search by
           class name or code, preview a version, and choose <b>Restore code</b> to edit it again. Avoid
           entering secrets on shared devices.
+        </p>
+        <p>
+          Drag a divider to resize the panels. Double-click it to reset, or focus it and use
+          the arrow keys to resize and Enter to reset. Sizes are saved in this browser.
+        </p>
+        <p>
+          Code suggestions appear as you type. Press <b>Ctrl + Space</b> to open suggestions,
+          use the arrow keys to choose, then press <b>Tab</b> or <b>Enter</b> to insert.
+          Press <b>Esc</b> to dismiss. Suggestions use only the current file and built-in examples.
         </p>
         <p>
           For C++ use one file with <code>int main()</code> and enter standard input below. For Java, write statements directly, or use one file with a{' '}
@@ -498,7 +508,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
         setPlaying(false)
         setConfirming(false)
       }
-      if (e.target.isContentEditable || e.target.closest('input,select,textarea')) return
+      if (e.target.isContentEditable || e.target.closest('input,select,textarea,[role="separator"]')) return
       if (e.key === 'ArrowLeft') jump(index - 1)
       if (e.key === 'ArrowRight') jump(index + 1)
     }
@@ -660,6 +670,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             onJump={goToLine}
             fontSize={fontSize}
           />
+          <Splitter name="editor" />
           <div className={'consoleGrid' + (hint ? ' withInput' : '')}>
             <div className="bar consoleBar">
               <Terminal />
@@ -677,6 +688,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             </div>
             {hint && (
               <>
+                <Splitter name="input" />
                 <label htmlFor="stdin" className="bar inputLabel">
                   <strong>Input</strong>
                   <small>{hint.label}</small>
@@ -738,6 +750,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
             </div>
           </div>
         </section>
+        <Splitter name="columns" />
         <section className="rightPanel">
           <div className="bar vizBar">
             <Box />
@@ -805,6 +818,7 @@ function Workspace({ fontSize, resize, help, report, snapshotRef }) {
               </>
             )}
           </div>
+          <Splitter name="visual" />
           <div className="bar tabs">
             <button aria-pressed={panel === 'vars'} onClick={() => setPanel('vars')}>
               <ListTree />

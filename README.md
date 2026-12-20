@@ -14,6 +14,9 @@ Everyone can run Java and C++ for free. **Pro** costs ₹9 for 2 calendar months
 
 ## Use the debugger
 
+- Drag the dividers to resize the editor, visualizer, output, input and variables panels. On smaller screens, drag the horizontal handles to adjust the stacked panels. Double-click a handle to restore its default, or focus it with Tab and use the arrow keys to resize and Enter to reset. Desktop and mobile sizes are saved separately in this browser.
+- Type to see Java or C++ suggestions, or press **Ctrl + Space**. Select with the arrows and accept with Tab or Enter. Escape closes the list. Try `sout`, `System.out.`, `std::` or a vector variable followed by a dot. Suggestions come from built-in snippets and identifiers in the current file. They run locally and do not perform full type checking.
+
 - Pick **Java** or **C++** next to the file name. Each language keeps its own draft, input, and history. For C++, use one source file with `int main()`. Enter standard input before pressing Run. The compiler loads on the first C++ run (about 29 MB).
 - Paste Java statements or one complete source file with a conventional `public static void main(String[] args)` method. The active draft and input are saved locally. Restore resets the workspace to the sample array after confirmation.
 - Open **History** in the editor toolbar to search previous runs by source code or file name. Preview a version, then restore it to the editor with its input. The last 30 distinct programs and inputs are stored in this browser, separately for guests and each signed-in account. Code history is local to the browser profile, so avoid entering secrets on a shared device. Delete individual versions or clear history from the dialog.
@@ -58,9 +61,10 @@ The predev and prebuild scripts copy the pinned [LiveCodes Java WASM](https://gi
 npm test
 npm run test:java
 npm run test:browser
+npm run test:workspace
 ```
 
-The last two commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks 8 additional programs and 11 example recordings. `test:browser` runs a separate test build with a simulated Google account and checkout, while exercising the real Java and C++ compilers and UI. With Firebase CLI and its required Java runtime installed, run `npm run test:firebase` to exercise real local Auth and Firestore emulators with a simulated Cashfree API. No real charges are made.
+The last three commands need Chrome. Set `CHROME_PATH` to a compatible Chromium executable if Chrome is unavailable. `test:java` checks 9 additional programs and 11 example recordings. `test:browser` runs a separate test build with a simulated Google account and checkout, while exercising the real Java and C++ compilers and UI. `test:workspace` checks panel resizing, saved sizes, responsive layouts and code suggestions. With Firebase CLI and its required Java runtime installed, run `npm run test:firebase` to exercise real local Auth and Firestore emulators with a simulated Cashfree API. No real charges are made.
 
 ## How it works
 
