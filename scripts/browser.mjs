@@ -250,6 +250,7 @@ try {
   await button('First step').click()
   await page.locator('.cm-gutterElement').getByText('8', { exact: true }).first().click()
   assert.equal(await text('.cell.lit'), '1')
+  await checkDrag('array', '[data-kind="array"]')
   for (const [id, selector] of Object.entries({
     stack: '.slab',
     tree: 'circle',
@@ -272,14 +273,62 @@ try {
       .waitFor({ timeout: 2500 })
     if (id === 'linked') await checkList()
     if (id === 'matrix') await checkMatrixResize()
+    await checkDrag(id, selector === '.scalar' ? '.scalar[data-variable]' : '[data-kind="' + id + '"]')
     await shot(id)
+  }
+  async function checkDrag(id, selector) {
+    const card = page.locator('.canvas ' + selector).nth(id === 'variables' ? 1 : 0)
+    const header = card.locator('.boxMove')
+    const grip = card.locator('.boxGrip')
+    const step = await text('.step')
+    const drag = async (target, dx, dy) => {
+      await target.scrollIntoViewIfNeeded()
+      const b = await target.boundingBox()
+      const x = b.x + b.width / 2, y = b.y + b.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + dx, y + dy, { steps: 6 })
+      await page.mouse.up()
+    }
+    const offset = () => card.evaluate(el => {
+      const a = el.getBoundingClientRect(), b = el.parentElement.getBoundingClientRect()
+      return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }
+    })
+    const before = await offset()
+    const near = (a,b) => assert.ok(Math.abs(a-b) <= 1, id + ': expected ' + b + ', got ' + a)
+    await drag(header, 32, 14)
+    const moved = await offset()
+    near(moved.x, before.x + 32)
+    near(moved.y, before.y + 14)
+    assert.equal(await header.getAttribute('aria-pressed'), 'false')
+    const dy = before.h > 270 ? -35 : 36
+    await drag(grip, 64, dy)
+    const larger = await offset()
+    near(larger.w, before.w + 64)
+    near(larger.h, before.h + dy)
+    near(larger.x, moved.x)
+    near(larger.y, moved.y)
+    if (id === 'variables') {
+      for (let i = 0; i < 5; i++) {
+        await grip.press('Shift+ArrowDown')
+        await grip.press('Shift+ArrowUp')
+      }
+      assert.deepEqual(await offset(), larger, 'Repeated resizes must preserve the exact origin')
+    }
+    await header.press('Shift+ArrowRight')
+    near((await offset()).x, moved.x + 1)
+    assert.equal(await text('.step'), step)
+    await shot('adjusted-' + id)
+    await button('Reset box layout').click()
+    assert.deepEqual(await offset(), before)
+    console.log('Adjusted', id)
   }
   async function checkMatrixResize() {
     const card = '[data-kind="matrix"]'
-    const handle = page.locator('.matrixGrip')
+    const handle = page.locator(card + ' .boxGrip')
     const initial = await bounds(card)
     const cell = await bounds('.matrix .cell')
-    const grip = await bounds('.matrixGrip')
+    const grip = await bounds(card + ' .boxGrip')
     const step = await text('.step')
     await page.mouse.move(grip.x + 12, grip.y + 12)
     await page.mouse.down()

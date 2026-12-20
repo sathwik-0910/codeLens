@@ -1,0 +1,123 @@
+/* Automatic cards keep their intrinsic sizes until their corner is dragged. */
+.scopeTray { container-type: inline-size; }
+.scopeTray .boxMove, .scopeTray .boxGrip {
+  touch-action: none;
+  user-select: none;
+}
+.boxMove { cursor: grab; }
+.boxMove:active { cursor: grabbing; }
+.boxMove .lucide-grip-vertical { color: var(--dim); margin-left: -5px; }
+.boxMove:hover .lucide-grip-vertical { color: var(--gold); }
+.scopeTray [data-dragging] {
+  z-index: 2;
+  box-shadow: 0 0 0 1px var(--gold), 0 5px 14px #0005;
+}
+.scopeTray .scalarContent:hover:not(:disabled) { background: transparent; }
+.scalarType { padding-inline: 10px; }
+.scalar .boxGrip { width: 20px; height: 20px; }
+.scalar .boxGrip svg { width: 11px; height: 11px; }
+.structure .structTitle { padding-inline: 10px; gap: 5px; }
+.structure .structTitle .scalarName { flex-shrink: 0; max-width: 45%; }
+.structure .structTitle .kindTag { overflow: hidden; text-overflow: ellipsis; }
+.structure .structTitle small { overflow: hidden; text-overflow: ellipsis; }
+.structureBody > .network { height: auto; }
+.scopeTray .scalar[data-sized],
+.scopeTray .structure[data-variable][data-sized] {
+  width: min(100cqw, var(--boxWidth));
+  height: var(--boxHeight);
+  /* Keep the original grid row stable. Only displace cards actually in the way. */
+  margin-bottom: calc(var(--slotHeight) - var(--boxHeight));
+}
+.scopeTray .structure[data-variable][data-sized] {
+  display: grid;
+  grid-template: 32px minmax(0, 1fr) / minmax(0, 1fr);
+}
+.scopeTray .structure[data-sized] .structureBody {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.scalar[data-sized] { container-type: size; }
+.scalar[data-sized] .scalarContent {
+  height: 100%;
+  grid-template-rows: 18px 1fr 14px;
+}
+.compact .scalar[data-sized] .scalarContent { grid-template-rows: 1fr; }
+.scalar[data-sized] strong {
+  display: block;
+  align-self: stretch;
+  align-content: center;
+  font-size: clamp(14px, min(23cqw, 27cqh), 38px);
+  line-height: 1.05;
+}
+.compact .scalar[data-sized] strong { font-size: clamp(13px, min(18cqw, 38cqh), 34px); }
+.scalar[data-sized] .scalarName { font-size: clamp(13px, 12cqh, 18px); }
+
+/* A single SVG viewport scales the nodes, arrows, labels and self-loops together. */
+.structure[data-sized] .structureBody > .network {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+.structure[data-sized] .structureBody > .empty { height: 100%; }
+
+/* Keep labels and connectors with their cells, even on wrapped rows. */
+.scopeTray .structure.row[data-sized] .sequence {
+  min-height: 100%;
+  gap: 6px;
+  align-items: stretch;
+  padding: 0 12px 7px 9px;
+}
+.structure.row[data-sized] .sequence > .unit,
+.structure.row[data-sized] .sequence > .linkNode {
+  flex: 1 0 max(38px, calc(var(--cellText) + 12px));
+}
+.structure.row[data-sized] .sequence > .linkNode {
+  flex-basis: max(58px, calc(var(--cellText) + 32px));
+}
+.structure.row[data-sized] .sequence > .linkNode:last-child {
+  flex-basis: max(90px, calc(var(--cellText) + 64px));
+}
+.structure.row[data-sized] .linkNode .unit { flex: 1; align-self: stretch; }
+.structure.row[data-sized] .unit {
+  min-width: 0;
+  min-height: 25px;
+  width: auto;
+  container-type: size;
+}
+.structure.row[data-sized] .cell {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  line-height: calc(100cqh - 2px);
+  font-size: clamp(13px, min(46cqh, 40cqw), 28px);
+}
+.structure.row[data-sized] .role { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.structure.stack[data-sized] .tower {
+  width: 100%;
+  min-height: 100%;
+  padding: 6px 55px 12px 34px;
+}
+.structure.stack[data-sized] .slab {
+  min-height: 27px;
+  height: auto;
+  flex: 1 0 27px;
+  width: 100%;
+  container-type: size;
+}
+.structure.stack[data-sized] .slab b {
+  max-width: 95%;
+  font-size: clamp(13px, 42cqh, 30px);
+}
+.structure.stack[data-sized] .slab small { right: calc(100% + 6px); }
+.structure.stack[data-sized] .slab span { left: calc(100% + 5px); gap: 2px; }
+.structure[data-sized] .pairs { width: 100%; min-height: 100%; }
+.structure[data-sized] .pair {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+  flex: 1;
+  padding: 6px 10px;
+}
+.structure[data-sized] .pair > :is(span, strong) { min-width: 0; }

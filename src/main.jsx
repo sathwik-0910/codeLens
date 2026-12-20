@@ -369,6 +369,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const [panel, setPanel] = useState('vars')
   const [expanded, setExpanded] = useState('')
   const [revision, setRevision] = useState(0)
+  const [layoutVersion, setLayoutVersion] = useState(0)
   const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const outputEl = useRef()
@@ -507,7 +508,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
         setPlaying(false)
         setConfirming(false)
       }
-      if (e.target.isContentEditable || e.target.closest('input,select,textarea,[role="separator"],.matrixGrip')) return
+      if (e.target.isContentEditable || e.target.closest('input,select,textarea,[role="separator"],.boxGrip,.boxMove')) return
       if (e.key === 'ArrowLeft') jump(index - 1)
       if (e.key === 'ArrowRight') jump(index + 1)
     }
@@ -760,6 +761,11 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
                 {variable.name} <small>· {names[mode]}</small>
               </span>
             )}
+            {account.active && memory?.slots.length > 0 && (
+              <Tool title="Reset box layout" onClick={() => setLayoutVersion(v => v + 1)}>
+                <RotateCcw />
+              </Tool>
+            )}
             <Tool
               title={reset ? 'Restore editor' : 'Expand visualizer'}
               onClick={() => setExpanded(reset ? '' : 'visual')}
@@ -795,6 +801,8 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
             {account.active && (
               <>
                 <Diagram
+                  key={layoutVersion}
+                  setPlaying={setPlaying}
                   frame={frame}
                   memory={memory}
                   selected={selected}

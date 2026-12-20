@@ -599,6 +599,7 @@ pre {
   background: var(--selected);
 }
 .scopeTray {
+  position: relative;
   /* Keep empty columns so the first box never grows to fill the row. */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(118px, 100%), 1fr));
@@ -610,8 +611,9 @@ pre {
   visibility: hidden;
 }
 .scalar.reserved { height: 86px; }
-button.scalar,
+.scalar,
 .structure {
+  position: relative;
   min-width: 0;
   width: 100%;
   border-radius: 10px;
@@ -622,8 +624,11 @@ button.scalar,
     border-color 0.16s,
     background 0.16s;
 }
-button.scalar {
+.scalarContent {
   height: 86px;
+  width: 100%;
+  border: none;
+  background: transparent;
   padding: 6px 8px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -631,7 +636,7 @@ button.scalar {
   gap: 3px;
   font-family: var(--mono);
 }
-button.scalar:hover:not(:disabled) {
+.scalar:hover {
   background: var(--raised);
   border-color: var(--focus);
 }
@@ -825,9 +830,9 @@ button.scalar:hover:not(:disabled) {
   grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr));
   gap: 6px;
 }
-.compact .scalar {
+.compact .scalarContent {
   height: 34px;
-  padding: 3px 6px;
+  padding: 3px 16px 3px 6px;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   grid-template-rows: 1fr;
   border-radius: 7px;
@@ -844,8 +849,8 @@ button.scalar:hover:not(:disabled) {
   display: grid;
   position: relative;
   grid-template: 32px minmax(0, 1fr) / minmax(0, 1fr);
-  width: var(--matrixWidth, var(--defaultWidth, 220px));
-  height: var(--matrixHeight, var(--defaultHeight, 108px));
+  width: var(--defaultWidth, 220px);
+  height: var(--defaultHeight, 108px);
   min-height: clamp(108px, calc(52px + 28px * var(--rows, 1)), 164px);
 }
 .structure[data-kind='matrix'] .structTitle { height: 32px; padding-inline: 10px; }
@@ -889,7 +894,7 @@ button.scalar:hover:not(:disabled) {
   text-align: center;
   color: var(--dim);
 }
-.matrixGrip {
+.boxGrip {
   position: absolute;
   inset: auto 0 0 auto;
   width: 24px;
@@ -905,7 +910,7 @@ button.scalar:hover:not(:disabled) {
   touch-action: none;
   user-select: none;
 }
-button.matrixGrip:is(:hover, :focus-visible, :active):not(:disabled) {
+button.boxGrip:is(:hover, :focus-visible, :active):not(:disabled) {
   color: var(--gold);
   background: var(--umber);
 }

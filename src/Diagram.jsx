@@ -1,6 +1,7 @@
 import React, { useId, useLayoutEffect, useRef } from 'react'
-import { ArrowRight, ArrowLeft, Braces } from 'lucide-react'
-import MatrixGrip from './MatrixGrip'
+import { ArrowRight, ArrowLeft, Braces, GripVertical } from 'lucide-react'
+import { useBoxLayout } from './useBoxLayout'
+import './boxes.css'
 import {
   activeIndex,
   matrixWrite,
@@ -42,7 +43,6 @@ function Network({ frame, value, mode }) {
       viewBox={'0 0 ' + w + ' ' + h}
       width={w}
       height={h}
-      style={{ minWidth: Math.round(w * 0.76), minHeight: Math.round(h * 0.76) }}
     >
       <defs>
         <marker
@@ -183,27 +183,38 @@ export function StepCue({ frame, note, printed }) {
   )
 }
 
+const moveHint = 'Drag to move · Arrow keys to adjust · Shift for 1 px'
+function BoxGrip({ item, mode }) {
+  return (
+    <button type="button" className="boxGrip"
+      aria-label={'Resize ' + (names[mode] || 'variable').toLowerCase() + ' ' + item.name}
+      title="Drag or use arrow keys to resize · Double-click or press Enter to reset">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+        <path d="M2 12 12 2 M7 12 12 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    </button>
+  )
+}
+
 function ScalarBox({ frame, prior, item, focused, onSelect }) {
   const data = obj(frame, item.value)
   const val = data?.type === 'Scanner' ? 'Input' : data?.type || label(frame, item.value)
   const { state, badge, prevText } = statusOf(frame, prior, item)
   const was = prevText !== null && prevText !== val
   return (
-    <button
-      type="button"
-      data-variable={item.name}
-      aria-pressed={focused}
-      className={'scalar ' + state + (focused ? ' focused' : '')}
-      onClick={() => onSelect(item.name)}
-      title={item.name + ' (' + item.type + ') = ' + val + (was ? ' (previously ' + prevText + ')' : '')}
-    >
-      <span className="scalarHead">
-        <span className="scalarName">{item.name}</span>
-        {badge && <em className={'varBadge ' + state}>{badge}</em>}
-      </span>
-      <strong>{val}</strong>
-      <small className="scalarType">{was ? 'was ' + prevText : item.type}</small>
-    </button>
+    <section data-variable={item.name} className={'scalar ' + state + (focused ? ' focused' : '')}>
+      <button type="button" className="boxMove scalarContent" aria-pressed={focused}
+        onClick={() => onSelect(item.name)}
+        title={item.name + ' (' + item.type + ') = ' + val + (was ? ' (previously ' + prevText + ')' : '') + ' · ' + moveHint}>
+        <span className="scalarHead">
+          <span className="scalarName">{item.name}</span>
+          {badge && <em className={'varBadge ' + state}>{badge}</em>}
+        </span>
+        <strong>{val}</strong>
+        <small className="scalarType">{was ? 'was ' + prevText : item.type}</small>
+      </button>
+      <BoxGrip item={item} mode="value" />
+    </section>
   )
 }
 
@@ -355,10 +366,12 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
     >
       <button
         type="button"
-        className="structTitle"
+        className="structTitle boxMove"
+        title={moveHint}
         onClick={() => onSelect(item.name)}
         aria-pressed={focused}
       >
+        <GripVertical size={14} aria-hidden="true" />
         <span className="scalarName">{item.name}</span>
         <span className="kindTag">
           {names[mode]}
@@ -374,13 +387,14 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
           <span>{label(frame, item.value)}</span>
         )}
       </div>
-      {mode === 'matrix' && o?.items.length > 0 && <MatrixGrip slot={slot} />}
+      <BoxGrip item={item} mode={mode} />
     </section>
   )
 }
 
-export default function Diagram({ frame, memory, selected, onSelect, printed }) {
+export default function Diagram({ frame, memory, selected, onSelect, printed, setPlaying }) {
   const ref = useRef()
+  useBoxLayout(ref, memory, setPlaying)
   // Scroll only enough to reveal an off-screen matrix write. Never recenter
   // the board on every step or override an explicit variable selection.
   useLayoutEffect(() => {

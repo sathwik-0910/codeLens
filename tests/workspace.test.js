@@ -2,12 +2,34 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { planMemory } from '../src/debug/layout.js'
+import { placeBoxes } from '../src/debug/placement.js'
 import { explain } from '../src/debug/model.js'
 import { reportLinks } from '../src/report.js'
 
 const samples = JSON.parse(readFileSync('src/samples.json', 'utf8'))
 const scalar = (name, value) => ({ name, type: 'int', value })
 const frame = (vars, heap = []) => ({ calls: ['main'], vars, heap })
+
+test('the last box moved takes the requested position without moving clear neighbors', () => {
+  const first = { x: 0, y: 0, w: 120, h: 88, order: 0 }
+  const neighbor = { ...first, x: 300 }
+  const moved = { ...first, x: 5, y: 10, order: 2 }
+  const [top, displaced, untouched] = placeBoxes([first, neighbor, moved], 480, 400)
+  assert.deepEqual(top, moved)
+  assert.deepEqual(untouched, neighbor)
+  assert.deepEqual(displaced, { ...first, y: 104 })
+  assert.equal(first.y, 0)
+})
+
+test('boxes stay reachable on a narrower board and stack below when space runs out', () => {
+  const boxes = Array.from({ length: 8 }, (_, order) => ({ x: 500, y: -3, w: 166, h: 100, order }))
+  const placed = placeBoxes(boxes, 180, 200)
+  assert.equal(placed[0].order, 7)
+  for (const [i, box] of placed.entries()) {
+    assert.equal(box.x, 14)
+    assert.equal(box.y, i * 106)
+  }
+})
 
 test('each recording keeps live variables in independent slots in order of appearance', () => {
   for (const sample of Object.values(samples)) {
