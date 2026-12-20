@@ -271,7 +271,37 @@ try {
       .first()
       .waitFor({ timeout: 2500 })
     if (id === 'linked') await checkList()
+    if (id === 'matrix') await checkMatrixResize()
     await shot(id)
+  }
+  async function checkMatrixResize() {
+    const card = '[data-kind="matrix"]'
+    const handle = page.locator('.matrixGrip')
+    const initial = await bounds(card)
+    const cell = await bounds('.matrix .cell')
+    const grip = await bounds('.matrixGrip')
+    const step = await text('.step')
+    await page.mouse.move(grip.x + 12, grip.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(grip.x + 102, grip.y + 82, { steps: 6 })
+    await page.mouse.up()
+    const larger = await bounds(card)
+    assert.ok(larger.width >= initial.width + 85 && larger.height >= initial.height + 65)
+    assert.ok((await bounds('.matrix .cell')).width > cell.width)
+    assert.ok((await bounds('.matrix .cell')).height > cell.height)
+    assert.equal(await text('.step'), step)
+    await button('Previous step').click()
+    assert.equal((await bounds(card)).width, larger.width)
+    await handle.press('ArrowLeft')
+    assert.equal((await bounds(card)).width, larger.width - 12)
+    await button('Next step').click()
+    assert.equal(await text('.step'), step)
+    await shot('matrix-resized')
+    await handle.dblclick()
+    assert.equal((await bounds(card)).width, initial.width)
+    assert.equal((await bounds(card)).height, initial.height)
+    assert.ok(await page.locator(card + ' .structureBody').evaluate(el =>
+      el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1))
   }
   async function checkList() {
     const body = page.locator('.structureBody').filter({has: page.locator('.linkNode')}).first()

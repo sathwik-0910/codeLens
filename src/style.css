@@ -821,9 +821,6 @@ button.scalar:hover:not(:disabled) {
     font-size: 16px;
   }
 }
-.matrix .unit {
-  margin: 0;
-}
 .scopeTray.compact {
   grid-template-columns: repeat(auto-fill, minmax(min(104px, 100%), 1fr));
   gap: 6px;
@@ -843,26 +840,74 @@ button.scalar:hover:not(:disabled) {
   padding: 0 3px;
   border-radius: 4px;
 }
-.structure[data-kind='matrix'] .structTitle { height: 28px; }
-.structure[data-kind='matrix'] .structureBody {
-  height: auto;
-  padding: 6px 8px;
+.structure.large[data-kind='matrix'] {
+  display: grid;
+  position: relative;
+  grid-template: 32px minmax(0, 1fr) / minmax(0, 1fr);
+  width: var(--matrixWidth, var(--defaultWidth, 220px));
+  height: var(--matrixHeight, var(--defaultHeight, 108px));
+  min-height: clamp(108px, calc(52px + 28px * var(--rows, 1)), 164px);
 }
-.matrix, .matrix .sequence {
-  gap: 3px;
+.structure[data-kind='matrix'] .structTitle { height: 32px; padding-inline: 10px; }
+.structure[data-kind='matrix'] .structureBody {
+  min-height: 0;
+  padding: 8px 12px 14px 8px;
+  scrollbar-width: thin;
+}
+.matrix {
+  display: grid;
+  grid-auto-rows: minmax(24px, 1fr);
+  width: 100%;
+  height: 100%;
+  min-width: min-content;
+  align-items: stretch;
+  gap: 4px;
 }
 .matrix .sequence {
+  display: grid;
+  grid-template-columns: 23px repeat(var(--cols), minmax(max(30px, var(--cellText) + 12px), 1fr));
+  align-items: stretch;
+  width: auto;
+  gap: 4px;
   padding: 0;
 }
+.matrix .unit {
+  display: block;
+  container-type: size;
+  margin: 0;
+  width: auto;
+}
 .matrix .cell {
-  width: max(4.5ch, calc(var(--cellText, 0px) + 12px));
-  min-width: 31px;
-  line-height: 23px;
-  font-size: 13px;
+  width: 100%;
+  height: 100%;
+  line-height: calc(100cqh - 2px);
+  font-size: clamp(13px, min(46cqh, (100cqw - 10px) * 1.6 / var(--digits)), 28px);
   border-radius: 5px;
 }
 .matrix .sequence small {
-  width: 26px;
+  align-self: center;
+  text-align: center;
+  color: var(--dim);
+}
+.matrixGrip {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0 3px 3px 0;
+  justify-content: flex-end;
+  align-items: flex-end;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--tan);
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+}
+button.matrixGrip:is(:hover, :focus-visible, :active):not(:disabled) {
+  color: var(--gold);
+  background: var(--umber);
 }
 .pairs {
   align-items: stretch;

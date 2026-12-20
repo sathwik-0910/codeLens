@@ -507,7 +507,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
         setPlaying(false)
         setConfirming(false)
       }
-      if (e.target.isContentEditable || e.target.closest('input,select,textarea,[role="separator"]')) return
+      if (e.target.isContentEditable || e.target.closest('input,select,textarea,[role="separator"],.matrixGrip')) return
       if (e.key === 'ArrowLeft') jump(index - 1)
       if (e.key === 'ArrowRight') jump(index + 1)
     }

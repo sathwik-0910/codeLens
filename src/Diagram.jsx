@@ -1,5 +1,6 @@
 import React, { useId, useLayoutEffect, useRef } from 'react'
 import { ArrowRight, ArrowLeft, Braces } from 'lucide-react'
+import MatrixGrip from './MatrixGrip'
 import {
   activeIndex,
   matrixWrite,
@@ -325,6 +326,19 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
     '--cellText': slot.chars + 'ch',
     '--stackHeight': slot.stackRows ? (slot.stackRows * 51 + 10) + 'px' : undefined,
   }
+  let dimensions
+  if (mode === 'matrix' && o?.items.length) {
+    const rows = o.items.length
+    const rowData = o.items.map(ref => obj(frame, ref))
+    const cols = Math.max(1, ...rowData.map(row => row?.items.length || 1))
+    if (rows === size && rowData.every(row => row && row.size === rowData[0].size))
+      dimensions = rows + ' × ' + rowData[0].size
+    style['--rows'] = rows
+    style['--cols'] = cols
+    style['--digits'] = Math.max(2, slot.chars)
+    style['--defaultWidth'] = Math.max(220, 54 + cols * Math.max(cols <= 4 ? 78 : 48, slot.chars * 9 + 18)) + 'px'
+    style['--defaultHeight'] = Math.min(380, 56 + rows * (rows <= 4 ? 46 : 31)) + 'px'
+  }
   if (!item)
     return (
       <div aria-hidden="true" className={'structure reserved ' + slot.shape} style={style}>
@@ -348,7 +362,7 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
         <span className="scalarName">{item.name}</span>
         <span className="kindTag">
           {names[mode]}
-          {o && mode !== 'object' ? ' · ' + size : ''}
+          {o && mode !== 'object' ? ' · ' + (dimensions || size) : ''}
         </span>
         {badge && <em className={'varBadge ' + state}>{badge}</em>}
         {mode !== 'chain' && length < size && <small>First {length} shown</small>}
@@ -360,6 +374,7 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
           <span>{label(frame, item.value)}</span>
         )}
       </div>
+      {mode === 'matrix' && o?.items.length > 0 && <MatrixGrip slot={slot} />}
     </section>
   )
 }
