@@ -1,18 +1,63 @@
 import { instrument, decode } from './instrument.js'
 import { languages } from '../../shared/languages.js'
 
-let worker, loaded
-function runWorker(language, source, input, token, recorder, onStatus) {
-  const name = languages[language].name
-  if (loaded !== language) {
-    worker?.terminate()
-    worker = null
-    loaded = language
+let worker, loaded, java, token
+function discardJava() {
+  java?.then(engine => engine.destroy(), () => {})
+  java = null
+}
+function getJava() {
+  worker?.terminate()
+  worker = null
+  if (!window.JavaWasm) throw new Error('Java did not load. Reload the page to retry.')
+  if (!java) {
+    const pending = window.JavaWasm.createRuntime({ baseUrl: '/java/' })
+    java = pending
+    pending.catch(() => { if (java === pending) java = null })
   }
-  onStatus((worker ? 'Starting ' : 'Loading ') + name)
-  if (!worker) worker = language === 'python'
+  return java
+}
+function getWorker(language) {
+  discardJava()
+  const family = language === 'python' ? 'python' : 'clang'
+  if (worker && loaded === family) return worker
+  worker?.terminate()
+  loaded = family
+  worker = family === 'python'
     ? new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module' })
     : new Worker(new URL('./cpp.worker.js', import.meta.url), { type: 'module' })
+  return worker
+}
+
+// Load only the selected engine. Never execute editor contents in the background.
+export function prepare(language) {
+  if (cancelPending) return
+  try {
+    if (language === 'java') getJava()
+    else {
+      const target = getWorker(language)
+      target.onerror = () => {
+        target.terminate()
+        if (worker === target) worker = null
+      }
+      target.postMessage({ language, warm: true })
+    }
+  } catch { /* Missing resources are retried by Run. */ }
+}
+
+function marker() {
+  // A per-tab marker keeps instrumented source identical across input changes.
+  return token ??= '@@codelens' + crypto.randomUUID() + '@@'
+}
+export function prepareCpp(source, recorder) {
+  if (cancelPending || loaded !== 'clang' || !worker || !source.trim() || source.length > 50000) return
+  worker.postMessage({ language: 'cpp', source, token: marker(), recorder, compileOnly: true })
+}
+
+function runWorker(language, source, input, token, recorder, onStatus) {
+  const name = languages[language].name
+  onStatus('Starting ' + name)
+  getWorker(language)
   return new Promise((resolve, reject) => {
     function fail(message) {
       clearTimeout(timer)
@@ -36,7 +81,6 @@ function runWorker(language, source, input, token, recorder, onStatus) {
   })
 }
 
-let runtime
 let cancelPending
 
 export function stop() {
@@ -47,16 +91,11 @@ export async function run(source, input, onStatus, mode = 'plain', recorder, lan
   if (source.length > 50000 || input.length > 50000)
     throw new Error('Limit code and input to 50,000 characters each.')
   if (mode !== 'plain' && !recorder) throw new Error('Sign in to unlock visual debugging.')
-  const token = '@@codelens' + crypto.randomUUID() + '@@'
+  const token = marker()
   if (language !== 'java') {
-    runtime?.destroy()
-    runtime = null
     return runWorker(language, source, input, token, mode === 'plain' ? null : recorder, onStatus)
   }
-  worker?.terminate()
-  worker = null
   const { debug, plain, mainClass, sites } = instrument(source, recorder, token)
-  if (!window.JavaWasm) throw new Error('Java did not load. Reload the page to retry.')
   const controller = new AbortController()
   const signal = controller.signal
   cancelPending = () => controller.abort(new Error('Execution stopped.'))
@@ -66,21 +105,14 @@ export async function run(source, input, onStatus, mode = 'plain', recorder, lan
   )
   const aborted = new Promise((_, reject) =>
     signal.addEventListener('abort', () => {
-      runtime?.destroy()
-      runtime = null
+      discardJava()
       reject(signal.reason)
     }),
   )
   async function execute() {
-    if (!runtime) {
-      onStatus('Loading Java')
-      const engine = await JavaWasm.createRuntime({ baseUrl: '/java/' })
-      if (signal.aborted) {
-        engine.destroy()
-        return
-      }
-      runtime = engine
-    }
+    onStatus('Starting Java')
+    const runtime = await getJava()
+    if (signal.aborted) return
     onStatus(mode === 'plain' ? 'Running' : 'Recording steps')
     const options = { input, mainClass }
     let result = await runtime.run(mode === 'plain' ? plain : debug, options)

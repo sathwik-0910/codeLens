@@ -8,19 +8,17 @@ import { substring } from '../tests/coverage.js'
 import assert from 'node:assert/strict'
 
 const outDir = await testBundle()
-const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
+// Serve the production security policy directly, including for worker assets.
+// A request proxy can still be forwarding compiler bytes when the tab closes.
+const config = JSON.parse(readFileSync('vercel.json', 'utf8'))
+const headers = Object.fromEntries(config.headers[0].headers.map((h) => [h.key, h.value]))
+const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0, headers } })
 const browser = await chromium.launch(
   process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
 )
 const errors = []
 try {
   const page = await browser.newPage({ viewport: { width: 1360, height: 820 } })
-  const config = JSON.parse(readFileSync('vercel.json', 'utf8'))
-  const headers = Object.fromEntries(config.headers[0].headers.map((h) => [h.key, h.value]))
-  await page.route('**/*', async (route) => {
-    const response = await route.fetch()
-    await route.fulfill({ response, headers: { ...response.headers(), ...headers } })
-  })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text().slice(0, 300))
@@ -161,6 +159,8 @@ try {
   await edit('#include <iostream>\nint main(){ int n; std::cin >> n; std::cout << n*3; }')
   await page.locator('#stdin').fill('14')
   assert.equal((await exec()).trim(), '42')
+  await page.locator('#stdin').fill('21')
+  assert.equal((await exec()).trim(), '63')
   await edit('int main(){for(;;){}}')
   await button('Run').click()
   await button('Stop').click()
@@ -173,6 +173,12 @@ try {
   assert.equal(await text('.step'), 'Step 1 / 18')
   assert.equal(await page.getByLabel('Examples', { exact: true }).count(), 0)
   assert.equal(await page.getByLabel('Diagram type', { exact: true }).count(), 0)
+  await edit('import java.util.*; class Main { static int calls; public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(++calls + sc.nextInt()); }}')
+  await page.locator('#stdin').fill('10')
+  assert.equal((await exec()).trim(), '11')
+  await page.locator('#stdin').fill('50')
+  assert.equal((await exec()).trim(), '51')
+  assert.match(await text('.step'), /^Step 1 \/ [1-9]/)
   await edit(substring.source)
   assert.match(await text('.inputLabel'), /2 strings/)
   await page.locator('#stdin').fill('')

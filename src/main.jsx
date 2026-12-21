@@ -34,7 +34,6 @@ import {
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
 import './style.css'
-import Editor from './Editor'
 import Splitter from './Splitter'
 import HistoryDialog from './HistoryDialog'
 import { historyKey, programName, saveExecution } from './history'
@@ -46,8 +45,12 @@ import { planMemory } from './debug/layout'
 import { REPORT_EMAIL, reportLinks } from './report'
 import { timeline, inputHint, inputError } from './debug/timeline'
 import Loops from './Loops'
-import { run, stop } from './debug/runner'
+import { prepare, prepareCpp, run, stop } from './debug/runner'
 import { array as javaStarter } from './samples.json'
+
+// Fetch the editor alongside sign-in. Mount it as soon as the module resolves,
+// without adding a Suspense transition delay to fast guest visits.
+const editorModule = import('./Editor').catch(() => null)
 
 function read(key, defaultValue) {
   try {
@@ -365,7 +368,18 @@ function loadDraft(language) {
 }
 
 function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
+  const [editor, setEditor] = useState()
+  const Editor = editor?.default
+  useEffect(() => { editorModule.then(setEditor) }, [])
   const [language, setLanguage] = useState(() => languageId(read('language', 'java')))
+  useEffect(() => {
+    const network = navigator.connection
+    if (network?.saveData || /2g/.test(network?.effectiveType)) return
+    const timer = setTimeout(() => {
+      if (!document.hidden) prepare(language)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [language])
   const starter = starters[language]
   const [draft, setDraft] = useState(() => loadDraft(language))
   const { source, input } = draft
@@ -387,6 +401,17 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   }, [account.active, account.user?.uid])
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState('')
+  const cppRecorder = useRef(null)
+  useEffect(() => {
+    const network = navigator.connection
+    if (!account.active || cppRecorder.current?.uid !== account.user?.uid) cppRecorder.current = null
+    if (language !== 'cpp' || network?.saveData || /2g/.test(network?.effectiveType)) return
+    if (account.active && !cppRecorder.current) return
+    const timer = setTimeout(() => {
+      if (!document.hidden) prepareCpp(source, cppRecorder.current?.recorder)
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [language, source, account.active, account.user?.uid])
   const stopped = useRef(false)
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
@@ -483,8 +508,10 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     setTrace(null)
     setIndex(0)
     try {
+      if (account.active) prepare(language)
       const recorder = account.active ? await account.recorder(language) : null
       if (stopped.current) throw new Error('Execution stopped.')
+      if (language === 'cpp' && recorder) cppRecorder.current = { uid: account.user.uid, recorder }
       const result = await run(source, input, setBusy, recorder ? mode : 'plain', recorder, language)
       remember(!!result.error)
       if (recorder) result.uid = account.user.uid
@@ -683,16 +710,22 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               </>
             )}
           </div>
-          <Editor
-            key={revision}
-            language={language}
-            source={source}
-            line={frame?.line || problemLine}
-            busy={!!busy}
-            onChange={(source) => update({ source })}
-            onJump={goToLine}
-            fontSize={fontSize}
-          />
+          {Editor ? (
+            <Editor
+              key={revision}
+              language={language}
+              source={source}
+              line={frame?.line || problemLine}
+              busy={!!busy}
+              onChange={(source) => update({ source })}
+              onJump={goToLine}
+              fontSize={fontSize}
+            />
+          ) : (
+            <div className="code" role="status">
+              {editor === null ? 'Editor download failed. Reload the page to retry.' : 'Opening editor…'}
+            </div>
+          )}
           <Splitter name="editor" />
           <div className={'consoleGrid' + (hint ? ' withInput' : '')}>
             <div className="bar consoleBar">

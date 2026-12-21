@@ -22,7 +22,29 @@ for (const [channel, buffer] of [
     start + 'if(' + buffer + '.length>=2097152)throw Error("Program exceeded the output limit.");',
   )
 }
-writeFileSync(workerPath, '// CodeLens change: limit each console buffer to 2 Mi characters.\n' + worker)
+// Patch the pinned Java worker at build time, failing closed on SDK changes.
+// Reuse generated Wasm bytes only. mt() always creates a fresh program with
+// new input, output buffers and static fields, including on a cache hit.
+function patchWorker(before, after) {
+  if (worker.split(before).length !== 2) throw new Error('Review Java worker optimizations after an SDK change.')
+  worker = worker.replace(before, () => after)
+}
+patchWorker('Ie=t,z=(await Te(t+"compiler.wasm")).exports.createCompiler();let r=new Int8Array(await(await fetch(t+"compile-classlib-teavm.bin")).arrayBuffer()),s=new Int8Array(await(await fetch(t+"runtime-classlib-teavm.bin")).arrayBuffer());',
+  `Ie=t;
+   const library=async file=>new Int8Array(await (await fetch(t+file)).arrayBuffer());
+   const [engine,r,s]=await Promise.all([Te(t+"compiler.wasm"),library("compile-classlib-teavm.bin"),library("runtime-classlib-teavm.bin")]);
+   z=engine.exports.createCompiler();`)
+patchWorker('async function pt(t,e,r,s="posix"){let o=z,',
+  `let lastBuild;
+   async function pt(t,e,r,s="posix"){
+     if(lastBuild && t===lastBuild.source && e===lastBuild.mainClass){
+       const result=await mt(lastBuild.bytes,r,s);
+       return {...result,ok:result.error==null,exitCode:result.error==null?0:1,compileMs:0,generateMs:0};
+     }
+     let o=z,`)
+patchWorker('let{stdout:x,stderr:k,runMs:b,error:v}=await mt(g,r,s);',
+  'lastBuild={source:t,mainClass:e,bytes:g.slice()};let{stdout:x,stderr:k,runMs:b,error:v}=await mt(g,r,s);')
+writeFileSync(workerPath, '// CodeLens changes: limit output, load in parallel, reuse the last build.\n' + worker)
 for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
   cpSync(source + '/' + file, dest + '/' + file)
 }
@@ -34,7 +56,7 @@ for (const family of ['inter', 'jetbrains-mono']) {
 }
 
 const clang = 'node_modules/@live-codes/clang-wasm'
-cpSync(clang + '/assets', 'public/cpp', { recursive: true, dereference: true })
+cpSync(clang + '/assets', 'public/cpp/clang-0.3.0', { recursive: true, dereference: true })
 for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
   cpSync(clang + '/' + file, 'public/cpp/' + file)
 }

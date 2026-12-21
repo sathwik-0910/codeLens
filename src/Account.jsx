@@ -111,12 +111,8 @@ export function Welcome({ account: a, onGuest }) {
         <div className="entry">
           <h1 id="welcomeTitle">{a.ready ? 'Sign in to CodeLens' : 'Opening CodeLens'}</h1>
           <p>Run Java, C++, C and Python for free. Sign in to access your plan on any device.</p>
-          {!a.ready ? <div role="status">Checking your session…</div> : (
-            <>
-              <Login a={a} onGuest={onGuest} />
-              {(a.busy || a.message) && <div role="status">{a.busy || a.message}</div>}
-            </>
-          )}
+          <Login a={a} onGuest={onGuest} />
+          {(a.busy || a.message) && <div role="status">{a.busy || a.message}</div>}
         </div>
       </section>
     </div>
@@ -145,7 +141,7 @@ function Login({ a, onGuest }) {
   return (
     <>
       {embeddedBrowser(navigator.userAgent) ? <BrowserHelp /> : (
-      <button className="googleSign" disabled={!a.info.config || !!a.busy} onClick={a.login}>
+      <button className="googleSign" disabled={!a.ready || !a.info.config || !!a.busy} onClick={a.login}>
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
           <path
             fill="#4285f4"
@@ -167,7 +163,7 @@ function Login({ a, onGuest }) {
       {onGuest && <button className="lowKey" onClick={onGuest} disabled={!!a.busy}>
         Skip for now <ArrowRight />
       </button>}
-      {a.info.failed ? (
+      {!a.ready ? <div role="status">Checking your session…</div> : a.info.failed ? (
         <div className="accountNotice" role="alert">
           The sign-in service did not load. You can still run Java, C++, C and Python for free.
           <button className="lowKey" onClick={() => window.location.reload()}>
