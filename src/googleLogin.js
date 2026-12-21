@@ -14,7 +14,7 @@ export function mobileLogin({ userAgent, maxTouchPoints }) {
 }
 
 export function embeddedBrowser(agent) {
-  return /Instagram|FBAN|FBAV|FB_IAB|Messenger|TikTok|BytedanceWebview|Line\/|; wv\)/i.test(agent)
+  return /Instagram|FBAN|FBAV|FB_IAB|Messenger|TikTok|BytedanceWebview|Line\/|MicroMessenger|; wv\)/i.test(agent)
 }
 
 export function canSaveLogin(browser) {

@@ -1,4 +1,7 @@
 .welcome {
+  height: 100vh;
+  height: 100dvh;
+  overflow: auto;
   min-height: 100dvh;
   display: grid;
   place-items: center;
@@ -27,6 +30,16 @@
   background: radial-gradient(#36424c 0.8px, transparent 1px) 0 0 / 20px 20px, var(--recess);
 }
 .welcome .brand { font-size: 22px; }
+.welcomeCard { margin-block: auto; flex-shrink: 0; }
+.accountNotice .browserLink {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  min-height: 44px;
+  text-decoration: none;
+}
 .welcome h2 {
   font-size: clamp(32px, 4vw, 46px);
   font-weight: 620;
@@ -70,6 +83,11 @@
   .welcome h1 { font-size: 22px; }
   .welcome h2 { font-size: 30px; }
   .introDemo { display: none; }
+}
+@media (max-height: 580px) {
+  .welcome { display: flex; justify-content: center; align-items: flex-start; padding: 12px; }
+  .welcome .intro, .welcome .entry { padding: 16px; }
+  .welcome .introDemo, .welcome .intro h2 { display: none; }
 }
 .accountbar,
 .memberCount,

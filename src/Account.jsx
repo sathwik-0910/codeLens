@@ -109,7 +109,7 @@ export function Welcome({ account: a, onGuest }) {
           </div>
         </div>
         <div className="entry">
-          <h1 id="welcomeTitle">{a.ready ? 'Sign in to CodeLens' : 'Opening CodeLens'}</h1>
+          <h1 id="welcomeTitle">Sign in to CodeLens</h1>
           <p>Run Java, C++, C and Python for free. Sign in to access your plan on any device.</p>
           <Login a={a} onGuest={onGuest} />
           {(a.busy || a.message) && <div role="status">{a.busy || a.message}</div>}
@@ -122,9 +122,15 @@ export function Welcome({ account: a, onGuest }) {
 function BrowserHelp() {
   const [copy, setCopy] = useState('Copy CodeLens link')
   const link = location.origin + '/'
+  const android = /Android/i.test(navigator.userAgent) && location.protocol === 'https:'
   return (
     <div className="accountNotice" role="status">
-      Open this page in Safari or Chrome to sign in with Google. Use the app’s menu or copy the link.
+      <strong>Sign in with Google in your browser</strong>
+      <p>Use the app’s menu to open CodeLens in your browser, then tap Continue with Google.</p>
+      {android && <a className="googleSign browserLink"
+        href={'intent://' + location.host + '/#Intent;scheme=https;action=android.intent.action.VIEW;end'}>
+        Open in browser <ArrowRight size={16} />
+      </a>}
       <button className="lowKey" type="button" onClick={async () => {
         try {
           await navigator.clipboard.writeText(link)
