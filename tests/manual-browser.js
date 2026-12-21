@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { indiaDay } from '../shared/paymentDay.js'
 
 export async function testManual(browser, url) {
   let request
@@ -45,6 +46,10 @@ export async function testManual(browser, url) {
           [sample, {...sample, email:'buyer@example.invalid', recent:false}]})
       }
       if (admin && action === 'reviewList') {
+        if (data.day) {
+          const approved = request.status === 'approved' && indiaDay(request.reviewedAt) === data.day
+          return send({ day: data.day, rows: approved ? [request] : [], total: approved ? request.amount : 0 })
+        }
         const pending = request.status === 'pending'
         return send({ rows: pending !== data.history ? [request] : [], count: Number(pending) })
       }
@@ -138,6 +143,15 @@ export async function testManual(browser, url) {
   await seen(owner, 'No payments awaiting review')
   await tap(owner, 'History')
   await seen(owner, 'approved')
+  await tap(owner, 'Daily')
+  await seen(owner, '1 payment')
+  assert.equal(await owner.locator('.approvalTotal strong').innerText(), '₹9')
+  assert.equal(await owner.locator('.approvalEntry code').innerText(), request.utr)
+  await checkLayout(owner, 'daily-mobile')
+  await tap(owner, 'Previous day')
+  await seen(owner, 'No approvals on this day')
+  await tap(owner, 'Today')
+  await seen(owner, '1 payment')
   await tap(buyer, 'Refresh payment status')
   await seen(buyer, 'Back to debugger')
   assert.equal(await buyer.locator('.lockedViz').count(), 0)

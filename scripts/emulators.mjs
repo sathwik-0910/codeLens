@@ -7,6 +7,7 @@ import { getAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider 
 import { createHmac } from 'node:crypto'
 import { handle } from '../server/service.js'
 import { addMonths } from '../server/billing.js'
+import { indiaDay, dayStart, dayMs } from '../shared/paymentDay.js'
 const projectId = 'demo-codelens'
 const env = process.env
 for (const host of [env.FIRESTORE_EMULATOR_HOST, env.FIREBASE_AUTH_EMULATOR_HOST])
@@ -220,6 +221,24 @@ await api('decideManual', owner, { ...approval, id: submittedMax.id })
 assert.equal((await api('debug', bob)).recorder, 'recorder')
 const activeMax = (await api('session', bob)).subscription
 assert.equal(activeMax.end, addMonths(activeMax.start, 12))
+const day = indiaDay(activeMax.start)
+await api('reviewList', alice, { day }, 403)
+await api('reviewList', owner, { day: '2026-02-30' }, 400)
+const daily = await api('reviewList', owner, { day })
+assert.deepEqual(daily.rows.map(row => row.id), indiaDay(active.start) === day
+  ? [submittedMax.id, submitted.id] : [submittedMax.id])
+assert.equal(daily.total, indiaDay(active.start) === day ? 5800 : 4900)
+const start = dayStart('2024-02-29')
+const batch = db.batch()
+for (const [index, offset] of [-1, 0, dayMs - 1, dayMs, 100].entries()) {
+  const ref = db.collection('manualPayments').doc()
+  batch.set(ref, { id: ref.id, reviewedBy: index === 4 ? bob.uid : owner.uid,
+    reviewedAt: start + offset, status: 'approved', amount: 900 })
+}
+await batch.commit()
+const leap = await api('reviewList', owner, { day: '2024-02-29' })
+assert.equal(leap.total, 1800)
+assert.deepEqual(leap.rows.map(row => row.reviewedAt), [start + dayMs - 1, start])
 await db.doc('members/' + bob.uid).update({ 'subscription.end': Date.now() - 1 })
 await api('debug', bob, {}, 403)
 console.log('Manual UPI, approval, rejection, duplicate references, isolation and expiry passed.')

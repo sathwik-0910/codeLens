@@ -119,7 +119,7 @@ export async function handle(req, services) {
     if (action === 'reviewList' || action === 'decideManual') {
       requireThat(admin, 403, 'Owner access only.')
       return reply(action === 'reviewList'
-        ? await reviewList(db, body)
+        ? await reviewList(db, body, uid)
         : await decideManual(db, uid, body, now))
     }
     if (action === 'members') {

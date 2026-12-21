@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import {
-  ArrowLeft, Check, CircleCheck, Clock3, Download, Inbox, RefreshCw, ScanLine, ShieldCheck, X,
+  ArrowLeft, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Download, Inbox, RefreshCw, ScanLine, ShieldCheck, X,
 } from 'lucide-react'
 import { plans } from '../shared/plans.js'
+import { dayMs, dayStart, indiaDay } from '../shared/paymentDay.js'
 import { validateQr } from './upi.js'
 import './manual.css'
 
@@ -185,8 +186,51 @@ function PaymentRow({ row, decide, busy }) {
   )
 }
 
+function DailyApprovals({ day, setDay, data }) {
+  const [limit, setLimit] = useState(30)
+  useEffect(() => setLimit(30), [day])
+  const today = indiaDay()
+  const changeDay = delta => setDay(indiaDay(dayStart(day) + delta * dayMs))
+  return (
+    <section className="dailyApprovals" aria-label="Daily approvals">
+      <div className="approvalDate">
+        <button aria-label="Previous day" onClick={() => changeDay(-1)} disabled={day <= '0001-01-01'}><ChevronLeft size={16} /></button>
+        <input type="date" aria-label="Approval date" min="0001-01-01" max={today} value={day}
+          onChange={e => { if (e.target.validity.valid && e.target.value) setDay(e.target.value) }} />
+        <button aria-label="Next day" onClick={() => changeDay(1)} disabled={day >= today}><ChevronRight size={16} /></button>
+        <button disabled={day === today} onClick={() => setDay(today)}>Today</button>
+      </div>
+      {data && <>
+        <div className="approvalTotal" role="status">
+          <div><small>Approved by you · IST</small>
+            <strong>₹{(data.total / 100).toLocaleString('en-IN')}</strong>
+          </div>
+          <div><b>{data.rows.length} {data.rows.length === 1 ? 'payment' : 'payments'}</b>
+            <small>{Object.entries(plans).map(([id, plan]) =>
+              plan.name + ' ' + data.rows.filter(row => row.plan === id).length).join(' · ')}</small>
+          </div>
+        </div>
+        {!data.rows.length && <div className="reviewEmpty"><Inbox />No approvals on this day</div>}
+        {data.rows.slice(0, limit).map(row => (
+          <div className="approvalEntry" key={row.id}>
+            <div><strong>{row.name || 'Google user'}</strong><small>{row.email}</small></div>
+            <div><b>₹{row.amount / 100}</b><small>{plans[row.plan].name}</small></div>
+            <span>UTR <code>{row.utr}</code></span>
+            <time dateTime={new Date(row.reviewedAt).toISOString()}>{new Date(row.reviewedAt).toLocaleTimeString('en-IN',
+              { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })}</time>
+          </div>
+        ))}
+        {data.rows.length > limit && <button onClick={() => setLimit(limit + 30)}>Load more</button>}
+      </>}
+    </section>
+  )
+}
+
 export function PaymentDashboard({ a }) {
-  const [history, setHistory] = useState(false)
+  const [view, setView] = useState('Pending')
+  const [day, setDay] = useState(() => indiaDay())
+  const history = view === 'History'
+  const daily = view === 'Daily'
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -199,7 +243,7 @@ export function PaymentDashboard({ a }) {
     setLoading(true)
     setError('')
     setData(null)
-    a.request('reviewList', { history }).then((page) => {
+    a.request('reviewList', daily ? { day } : { history }).then((page) => {
       if (current) setData(page)
     }).catch((e) => {
       if (current) setError(e.message)
@@ -207,7 +251,7 @@ export function PaymentDashboard({ a }) {
       if (current) setLoading(false)
     })
     return () => { current = false }
-  }, [uid, history, reload])
+  }, [uid, history, daily, day, reload])
 
   async function more() {
     setBusy(true)
@@ -232,27 +276,32 @@ export function PaymentDashboard({ a }) {
   return (
     <>
       <div className="reviewTools">
-        <button aria-pressed={!history} disabled={busy} onClick={() => { setHistory(false); setNotice('') }}>
-          Pending {data && <b>{data.count}</b>}
-        </button>
-        <button aria-pressed={history} disabled={busy} onClick={() => { setHistory(true); setNotice('') }}>History</button>
+        {['Pending', 'Daily', 'History'].map(tab => (
+          <button key={tab} aria-pressed={view === tab} disabled={busy} onClick={() => { setView(tab); setNotice('') }}>
+            {tab}{tab === 'Pending' && data?.count != null && <b>{data.count}</b>}
+          </button>
+        ))}
         <button aria-label="Refresh payments" disabled={busy || loading}
           onClick={() => { setReload((n) => n + 1); setNotice('') }}><RefreshCw size={16} /></button>
       </div>
       {!a.session.manual && <small>Manual checkout is off. Existing requests can still be reviewed.</small>}
-      {!history && <p className="bankReminder"><ShieldCheck size={17} />Check the credit in your bank app before approving. Match the amount and reference number.</p>}
+      {view === 'Pending' && <p className="bankReminder"><ShieldCheck size={17} />Check the credit in your bank app before approving. Match the amount and reference number.</p>}
       {error && <p role="alert" className="reviewError">{error}</p>}
       {notice && <p role="status" className="accountNotice">{notice}</p>}
-      <div className="reviewList">
-        {loading && <small>Loading payments…</small>}
-        {data?.rows.length === 0 && (
-          <div className="reviewEmpty">{history ? <Inbox /> : <CircleCheck />}
-            {history ? 'No reviewed payments yet' : 'No payments awaiting review'}
-          </div>
-        )}
-        {data?.rows.map((row) => <PaymentRow key={row.id} row={row} busy={busy} decide={decide} />)}
-        {data?.cursor && <button disabled={busy} onClick={more}>Load more</button>}
-      </div>
+      {loading && <small>Loading payments…</small>}
+      {daily ? (
+        <DailyApprovals day={day} setDay={setDay} data={data?.day === day ? data : null} />
+      ) : !data?.day && (
+        <div className="reviewList">
+          {data?.rows.length === 0 && (
+            <div className="reviewEmpty">{history ? <Inbox /> : <CircleCheck />}
+              {history ? 'No reviewed payments yet' : 'No payments awaiting review'}
+            </div>
+          )}
+          {data?.rows.map((row) => <PaymentRow key={row.id} row={row} busy={busy} decide={decide} />)}
+          {data?.cursor && <button disabled={busy} onClick={more}>Load more</button>}
+        </div>
+      )}
     </>
   )
 }

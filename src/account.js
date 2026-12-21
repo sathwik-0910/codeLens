@@ -4,7 +4,7 @@ import {
   getAuth, getRedirectResult, onAuthStateChanged, GoogleAuthProvider,
   signInWithPopup, signInWithRedirect, signOut,
 } from 'firebase/auth'
-import { canSaveLogin, loginConfig, mobileLogin } from './googleLogin'
+import { canSaveLogin, embeddedBrowser, isSignInLink, loginConfig, mobileLogin } from './googleLogin'
 import { plans, provisionalPlan } from '../shared/plans.js'
 
 let auth
@@ -174,6 +174,17 @@ export function useAccount() {
       setBusy('')
     }
   }
+  useEffect(() => {
+    if (!ready || embeddedBrowser(navigator.userAgent) || !isSignInLink(location.search)) return
+    // Consume the handoff before Firebase redirects, including on a cancelled sign-in.
+    const url = new URL(location.href)
+    url.searchParams.delete('signin')
+    window.history.replaceState(window.history.state, '', url)
+    if (!user && !busy && !message && auth?.app.options.authDomain === location.host && mobileLogin(navigator)) {
+      login()
+    }
+  }, [ready, user])
+
   function login() {
     return task('Signing in…', async () => {
       if (!canSaveLogin(window)) throw new Error(storageHelp)

@@ -68,10 +68,38 @@
   line-height: 1.5;
 }
 .reviewTools > :last-child { margin-left: auto; }
+.reviewTools { flex-wrap: wrap; }
+.dailyApprovals { display: grid; gap: 10px; }
+.approvalDate { display: flex; gap: 6px; }
+.approvalDate button { min-width: 34px; padding: 0 8px; }
+.approvalDate input {
+  min-width: 0;
+  flex: 1;
+  border-radius: 7px;
+  border: 1px solid var(--rule);
+  padding: 6px 10px;
+  background: var(--recess);
+}
+.approvalTotal, .approvalEntry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.approvalTotal { background: var(--shade); border-radius: 10px; }
+.approvalTotal strong { color: var(--gold); font-size: 26px; letter-spacing: -0.04em; }
+.approvalTotal div, .approvalEntry div { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.approvalTotal div:last-child, .approvalEntry > :nth-child(even) { text-align: right; }
+.approvalEntry { border-bottom: 1px solid var(--rule); padding-block: 6px 13px; }
+.approvalEntry b { color: var(--sage); font-size: 16px; }
+.approvalEntry span, .approvalEntry time { font-size: 12px; color: var(--sub); }
+.approvalEntry code { font: 13px var(--mono); color: var(--text); user-select: all; overflow-wrap: anywhere; }
 .reviewTools [aria-pressed="true"] {
-  background: var(--shade);
-  border-color: var(--steel);
-  color: var(--cream);
+  background: var(--umber);
+  border-color: var(--bronze);
+  color: var(--gold);
 }
 .reviewTools b {
   padding: 1px 6px;
@@ -123,6 +151,9 @@
   .paymentRow { padding: 12px; }
   .paymentFoot .reviewActions { width: 100%; }
   .paymentFoot .reviewActions button { flex: 1; }
-  .reviewTools button { padding: 0 9px; }
+  .reviewTools, .approvalDate { gap: 4px; }
+  .reviewTools button, .approvalDate button { padding: 0 6px; font-size: 13px; gap: 4px; }
+  .approvalDate input { padding-inline: 4px; font-size: 13px; }
+  .approvalTotal, .approvalEntry { padding-inline: 9px; }
   .reviewConfirm select { font-size: 12px; }
 }

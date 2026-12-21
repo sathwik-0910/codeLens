@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { membership, requireThat, grantTerm } from './billing.js'
 import { planFor } from '../shared/plans.js'
+import { dayStart, dayMs } from '../shared/paymentDay.js'
 
 export function manualConfig(env) {
   if (env.PAYMENT_PROVIDER !== 'manual' || env.VERCEL_ENV !== 'production') return null
@@ -63,7 +64,25 @@ export async function submitManual({ db, upi }, uid, { plan, utr, note }, now) {
 
 // Use separate timestamp fields for pending and reviewed lists. Each query only
 // needs a Firestore single-field index, even after a long history of approvals.
-export async function reviewList(db, { history, cursor }) {
+export async function reviewList(db, { history, cursor, day }, owner) {
+  if (day !== undefined) {
+    const start = dayStart(day)
+    requireThat(Number.isFinite(start), 400, 'Choose a valid approval date.')
+    // Bound the read to one day using the existing reviewedAt index. Older
+    // approvals also have reviewedAt and reviewedBy, so no migration is needed.
+    const snapshot = await requests(db)
+      .where('reviewedAt', '>=', start).where('reviewedAt', '<', start + dayMs)
+      .orderBy('reviewedAt', 'desc')
+      .select('id', 'name', 'email', 'utr', 'amount', 'plan', 'reviewedAt', 'status', 'reviewedBy')
+      .get()
+    const rows = snapshot.docs
+      .filter(doc => doc.get('status') === 'approved' && doc.get('reviewedBy') === owner)
+      .map(doc => {
+        const { id, name, email, utr, amount, plan, reviewedAt } = doc.data()
+        return { id, name, email, utr, amount, plan, reviewedAt }
+      })
+    return { day, rows, total: rows.reduce((sum, row) => sum + row.amount, 0) }
+  }
   const field = history ? 'reviewedAt' : 'queuedAt'
   let query = requests(db).orderBy(field, 'desc').limit(31)
   if (cursor) {

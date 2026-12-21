@@ -31,7 +31,8 @@
 }
 .welcome .brand { font-size: 22px; }
 .welcomeCard { margin-block: auto; flex-shrink: 0; }
-.accountNotice .browserLink {
+a.googleSign {
+  font: inherit;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -40,6 +41,8 @@
   min-height: 44px;
   text-decoration: none;
 }
+.browserHint { text-align: center; line-height: 1.5; font-size: 13px; color: var(--sub); }
+.browserHint b { color: var(--cream); }
 .welcome h2 {
   font-size: clamp(32px, 4vw, 46px);
   font-weight: 620;

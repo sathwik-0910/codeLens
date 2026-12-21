@@ -13,7 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { plans } from '../shared/plans'
-import { embeddedBrowser } from './googleLogin'
+import { browserSignInLink, embeddedBrowser, isSignInLink } from './googleLogin'
 import { ManualCheckout, ReviewStatus, PaymentDashboard } from './ManualPayments.jsx'
 import './account.css'
 const date = (value) =>
@@ -119,35 +119,21 @@ export function Welcome({ account: a, onGuest }) {
   )
 }
 
-function BrowserHelp() {
-  const [copy, setCopy] = useState('Copy CodeLens link')
-  const link = location.origin + '/'
-  const android = /Android/i.test(navigator.userAgent) && location.protocol === 'https:'
-  return (
-    <div className="accountNotice" role="status">
-      <strong>Sign in with Google in your browser</strong>
-      <p>Use the app’s menu to open CodeLens in your browser, then tap Continue with Google.</p>
-      {android && <a className="googleSign browserLink"
-        href={'intent://' + location.host + '/#Intent;scheme=https;action=android.intent.action.VIEW;end'}>
-        Open in browser <ArrowRight size={16} />
-      </a>}
-      <button className="lowKey" type="button" onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(link)
-          setCopy('Link copied')
-        } catch {
-          setCopy(link)
-        }
-      }}>{copy}</button>
-    </div>
-  )
-}
-
 function Login({ a, onGuest }) {
+  const embedded = embeddedBrowser(navigator.userAgent)
+  const stayedInApp = embedded && isSignInLink(location.search)
+  const [attempted, setAttempted] = useState(false)
+  const SignIn = embedded ? 'a' : 'button'
+  const link = embedded && browserSignInLink(navigator.userAgent, location.origin)
+  const action = embedded ? {
+    href: link,
+    target: link.startsWith('intent:') ? '_self' : '_blank',
+    rel: 'noopener noreferrer',
+    onClick: () => setAttempted(true),
+  } : { disabled: !a.ready || !a.info.config || !!a.busy, onClick: a.login }
   return (
     <>
-      {embeddedBrowser(navigator.userAgent) ? <BrowserHelp /> : (
-      <button className="googleSign" disabled={!a.ready || !a.info.config || !!a.busy} onClick={a.login}>
+      {!stayedInApp && <SignIn className="googleSign" {...action}>
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
           <path
             fill="#4285f4"
@@ -164,12 +150,15 @@ function Login({ a, onGuest }) {
           />
         </svg>
         Continue with Google
-      </button>
-      )}
+      </SignIn>}
+      {embedded && <div role="status" className="browserHint">
+        {attempted || stayedInApp ? <>To finish Google sign-in, tap <b>⋯</b> in the app and choose <b>Open in browser</b> or <b>Open in Safari</b>.</>
+          : 'Opens your browser for Google sign-in.'}
+      </div>}
       {onGuest && <button className="lowKey" onClick={onGuest} disabled={!!a.busy}>
         Skip for now <ArrowRight />
       </button>}
-      {!a.ready ? <div role="status">Checking your session…</div> : a.info.failed ? (
+      {embedded ? null : !a.ready ? <div role="status">Checking your session…</div> : a.info.failed ? (
         <div className="accountNotice" role="alert">
           The sign-in service did not load. You can still run Java, C++, C and Python for free.
           <button className="lowKey" onClick={() => window.location.reload()}>

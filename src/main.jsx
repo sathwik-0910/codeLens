@@ -38,6 +38,7 @@ import Splitter from './Splitter'
 import HistoryDialog from './HistoryDialog'
 import { historyKey, programName, saveExecution } from './history'
 import { useAccount } from './account.js'
+import { isSignInLink } from './googleLogin.js'
 import { AccountButtons, AccountDialog, PlanPreview, Welcome } from './Account.jsx'
 import Diagram, { StepCue } from './Diagram'
 import { changed, diagramKind, explain, names, pick, summary } from './debug/model'
@@ -1011,6 +1012,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
 function App() {
   const account = useAccount()
   const [guest, setGuest] = useState(() => {
+    if (isSignInLink(location.search)) return false
     try { return sessionStorage.getItem('cl1.guest') === '1' } catch { return false }
   })
   useEffect(() => {

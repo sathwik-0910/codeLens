@@ -2,7 +2,17 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { handle } from '../server/service.js'
-import { canSaveLogin, embeddedBrowser, loginConfig, mobileLogin } from '../src/googleLogin.js'
+import { browserSignInLink, canSaveLogin, embeddedBrowser, isSignInLink, loginConfig, mobileLogin } from '../src/googleLogin.js'
+
+test('In-app sign-in hands only the login path to the device browser', () => {
+  const origin = 'https://code-lens-vert-alpha.vercel.app'
+  const url = origin + '/?ref=ad#tracking'
+  assert.equal(browserSignInLink('iPhone Instagram', url), origin + '/?signin=google')
+  assert.equal(browserSignInLink('Android Instagram', url),
+    'intent://code-lens-vert-alpha.vercel.app/?signin=google#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end')
+  assert.equal(isSignInLink('?signin=google'), true)
+  assert.equal(isSignInLink('?other=value'), false)
+})
 
 test('only the approved CodeLens origin uses its own Firebase auth helper', () => {
   const config = { projectId: 'codelens-90b57', authDomain: 'codelens-90b57.firebaseapp.com' }
