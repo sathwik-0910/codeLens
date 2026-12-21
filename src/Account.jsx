@@ -38,7 +38,7 @@ export function AccountButtons({ account: a }) {
   return (
     <div className="accountbar">
       <button className="planButton" onClick={() => a.show('plans')}>
-        {a.session?.sandbox ? 'Test plans' : a.session?.admin ? 'Owner' : plans[a.session?.subscription?.plan]?.name || 'Plans'}
+        {a.session?.sandbox ? 'Test plans' : a.session?.admin ? 'Owner' : plans[a.session?.subscription?.plan || a.provisional]?.name || 'Plans'}
         {a.session?.subscription && <span className="expires">Expires {date(a.session.subscription.end).split(',')[0]}</span>}
       </button>
       <button
@@ -71,7 +71,7 @@ function Directory({ a }) {
           <section key={m.email}>
             <b>{m.name || 'Google user'}</b>
             {m.recent && <em className="recent">Active</em>}
-            <span>{plans[m.subscription?.plan]?.name || 'Free'}</span>
+            <span>{plans[m.subscription?.plan]?.name || (m.provisional ? plans[m.provisional].name + ' · Under review' : 'Free')}</span>
             <div>{m.email}</div>
             <small>
               Joined {date(m.joined)} · Last sign-in {date(m.lastLogin)}
@@ -240,7 +240,7 @@ function Pricing({ a }) {
               Manual QR payment · UTR required
             </div>
           )}
-          <small>One payment, no auto-renewal. Access starts after confirmation.</small>
+          <small>One payment, no auto-renewal. Your paid term starts on confirmation.</small>
         </>
       )}
       {a.session?.manual ? (
@@ -315,7 +315,7 @@ export function AccountDialog({ account: a }) {
   const sub = a.session?.subscription
   const dashboard = a.page === 'payments' && a.session?.admin
   const directory = a.page === 'members' && a.session?.admin
-  const pricing = a.page === 'plans' && (!a.active || a.session?.sandbox)
+  const pricing = a.page === 'plans' && (!a.active || a.session?.sandbox || a.provisional)
   return (
     <dialog
       className={dashboard ? 'accountDialog reviewDashboard' : 'accountDialog'}
@@ -328,6 +328,7 @@ export function AccountDialog({ account: a }) {
           <h2 id="accountTitle">
             {dashboard ? 'Payment approvals'
               : directory ? 'User directory'
+              : pricing && a.provisional ? plans[a.provisional].name + ' access unlocked'
               : pricing ? (a.session?.review?.status === 'pending' ? 'Payment submitted' : 'Unlock visual debugging')
               : a.user ? 'Your account' : 'Sign in to CodeLens'}
           </h2>
@@ -352,7 +353,7 @@ export function AccountDialog({ account: a }) {
               </div>
             </div>
             <p>
-              {a.session?.admin
+              {a.provisional ? plans[a.provisional].name + ' access unlocked' : a.session?.admin
                 ? 'Owner access'
                 : sub
                   ? plans[sub.plan].name + ' · Expires ' + date(sub.end)
@@ -369,7 +370,7 @@ export function AccountDialog({ account: a }) {
                 View registered users
               </button>
             )}
-            {!a.active && a.session?.review?.status === 'pending' && <ReviewStatus a={a} />}
+            {(a.provisional || !a.active) && a.session?.review?.status === 'pending' && <ReviewStatus a={a} />}
             {!a.active && a.session?.review?.status !== 'pending' && (
               <button className="payBtn" onClick={() => a.show('plans')}>
                 View plans <ArrowRight size={16} />
@@ -380,10 +381,10 @@ export function AccountDialog({ account: a }) {
                 Back to debugger
               </button>
             )}
-            <button className="lowKey" onClick={a.check} disabled={!!a.busy}>
+            {a.session?.review?.status !== 'pending' && <button className="lowKey" onClick={a.check} disabled={!!a.busy}>
               <RefreshCw size={14} />
               Refresh status
-            </button>
+            </button>}
             <button className="lowKey" onClick={a.logout} disabled={!!a.busy}>
               <LogOut size={14} />
               Sign out

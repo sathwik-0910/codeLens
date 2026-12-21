@@ -1,4 +1,5 @@
 import { manualCheckout, submitManual, reviewList, decideManual } from './manual.js'
+import { provisionalPlan } from '../shared/plans.js'
 import { Failure, requireThat, validSignature, validOrder, pendingField, orderFor, membership, reconcile } from './billing.js'
 const reply = (data, status = 200) =>
   Response.json(data, {
@@ -141,14 +142,16 @@ export async function handle(req, services) {
         members: docs.slice(0, 50).map((d) => {
           const data = d.data()
           const { name, email, joined, lastLogin } = data
-          return { name, email, joined, lastLogin, recent: data.lastSeen > cutoff, subscription: membership(data, now) }
+          return { name, email, joined, lastLogin, recent: data.lastSeen > cutoff,
+            subscription: membership(data, now), provisional: provisionalPlan(data.manualReview) }
         }),
         cursor: docs.length > 50 ? docs[49].id : null,
       })
     }
     if (action === 'debug') {
       const user = (await db.collection('members').doc(uid).get()).data()
-      requireThat(admin || membership(user, now), 403, 'An active plan is required to debug.')
+      requireThat(admin || membership(user, now) || provisionalPlan(user?.manualReview),
+        403, 'An active plan is required to debug.')
       return reply({ recorder: recorder(body.language), subscription: membership(user, now), now })
     }
     requireThat(payments || sandbox, 503, 'Payments are not enabled yet.')

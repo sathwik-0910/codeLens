@@ -18,11 +18,14 @@ export function ReviewStatus({ a }) {
   const pending = review.status === 'pending'
   return (
     <section className="reviewStatus" role="status">
-      <strong><Clock3 size={17} />{pending ? 'Awaiting approval' : 'Payment needs attention'}</strong>
+      <strong><Clock3 size={17} />{pending ? 'Payment under review' : 'Payment needs attention'}</strong>
       <p>{plan.name} · ₹{plan.amount / 100} · Reference ending {review.lastFour}</p>
       <small>{date(review.submittedAt)}</small>
-      <p>{pending ? 'We’ll check the bank credit. Your plan starts on approval. Please don’t pay again.'
+      <p>{a.provisional
+        ? 'All debugging features are available now. Your paid term starts on approval. If the payment is rejected, access ends.'
+        : pending ? 'We’ll check the bank credit. Your plan starts on approval. Please don’t pay again.'
         : review.reason + '. Check your bank record and resubmit the correct reference. Don’t pay twice.'}</p>
+      {a.provisional && <button className="payBtn" onClick={() => a.show('')}>Start debugging</button>}
       {pending && <button className="lowKey" disabled={!!a.busy} onClick={a.check}>
         <RefreshCw size={14} /> Refresh payment status
       </button>}
@@ -89,7 +92,8 @@ export function ManualCheckout({ a, onScan }) {
       <button className="payBtn" onClick={start} disabled={!!a.busy}>
         <ScanLine size={17} /> {correction ? 'Correct payment reference' : 'Pay ₹' + plan.amount / 100 + ' by QR code'}
       </button>
-      <small>The owner checks your reference and the bank credit before activating your plan.</small>
+      <small>{rejected ? 'Corrected references need approval before access starts.'
+        : 'Submit your UTR to unlock all debugging features while we verify your payment.'}</small>
     </>
   )
   return (
@@ -116,7 +120,9 @@ export function ManualCheckout({ a, onScan }) {
           placeholder="12 digits from your receipt" />
       </label>
       <small>After a successful payment, enter the 12-digit UTR from your receipt and submit it for approval. Never enter a PIN or OTP here.</small>
-      <button className="payBtn" disabled={!!a.busy || utr.length !== 12}>Submit for approval</button>
+      <button className="payBtn" disabled={!!a.busy || utr.length !== 12}>
+        {rejected ? 'Submit for approval' : 'Submit UTR and unlock ' + plan.name}
+      </button>
     </form>
   )
 }
@@ -142,6 +148,7 @@ function PaymentRow({ row, decide, busy }) {
       <div className="paymentRefs">
         <span>UPI reference <b>{row.utr}</b></span>
         <span>Payment note <b>{row.note}</b></span>
+        {pending && <span>{row.instantAccess ? 'Full access active during review' : 'Waiting for access'}</span>}
       </div>
       <div className="paymentFoot">
         <small>{pending ? 'Submitted ' : 'Reviewed '}{date(row.reviewedAt || row.submittedAt)}</small>
@@ -165,6 +172,7 @@ function PaymentRow({ row, decide, busy }) {
             <option>Credit not found</option><option>Amount mismatch</option><option>Incorrect reference</option>
           </select>
         )}
+        {!approve && row.instantAccess && <small>Rejecting this payment revokes debugger access immediately.</small>}
         <div className="reviewActions">
           <button disabled={busy} onClick={() => choose('')}>Cancel</button>
           <button className={approve ? 'payBtn' : 'rejectBtn'} disabled={busy || (approve ? !verified : !reason)}
@@ -216,7 +224,7 @@ export function PaymentDashboard({ a }) {
     setNotice('')
     try {
       await a.request('decideManual', body)
-      setNotice(body.decision === 'approved' ? 'Payment approved. Access activated.' : 'Payment request rejected.')
+      setNotice(body.decision === 'approved' ? 'Payment approved. Paid term started.' : 'Payment rejected. Any access from this request has ended.')
       setReload((n) => n + 1)
     } catch (e) { setError(e.message + ' Refresh to check the latest decision.') }
     finally { setBusy(false) }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 export async function testManual(browser, url) {
   let request
@@ -31,10 +32,13 @@ export async function testManual(browser, url) {
       if (action === 'submitManual') {
         assert.equal(data.note, note)
         request = { id: 'sample', status: 'pending', plan: data.plan, submittedAt: Date.now(),
+          instantAccess: request?.status !== 'rejected',
           note, amount: 900, email: 'buyer@example.invalid', name: 'Example Buyer',
           utr: data.utr, lastFour: data.utr.slice(-4) }
         return send(request)
       }
+      if (!admin && action === 'debug' && request?.status === 'pending' && request.instantAccess)
+        return send({ recorder: readFileSync('src/debug/Recorder.java', 'utf8') })
       if (admin && action === 'members') {
         const sample = { email:'owner@example.invalid', joined:Date.now(), lastLogin:Date.now(), recent:true }
         return send({activeOnly:data.activeOnly, count:2, members:data.activeOnly ? [sample] :
@@ -95,10 +99,23 @@ export async function testManual(browser, url) {
   await checkQr('pro', 9)
   await checkLayout(buyer, 'checkout')
   await utr.fill('012345678901')
-  await tap(buyer, 'Submit for approval')
-  await seen(buyer, 'Awaiting approval')
+  await tap(buyer, 'Submit UTR and unlock Pro')
+  await seen(buyer, 'Pro access unlocked')
+  await seen(buyer, 'Payment under review')
+  await checkLayout(buyer, 'unlocked')
+  await tap(buyer, 'Start debugging')
+  assert.equal(await buyer.locator('.lockedViz').count(), 0)
+  await tap(buyer, 'Debug')
+  await buyer.locator('.step').filter({ hasText: /Step 1 \/ [1-9]/ }).waitFor({ timeout: 80000 })
+  await tap(buyer, 'Next step')
+  assert.match(await buyer.locator('.step').innerText(), /Step 2 \//)
+  await buyer.reload()
+  await tap(buyer, 'Pro')
+  await seen(buyer, 'Pro access unlocked')
+  assert.equal(await buyer.locator('.lockedViz').count(), 0)
   await tap(owner, 'Payment approvals')
   await seen(owner, '012345678901')
+  await seen(owner, 'Full access active during review')
   await checkLayout(owner, 'approvals')
   await tap(owner, 'Reject')
   await owner.getByLabel('Rejection reason').selectOption({ label: 'Incorrect reference' })
@@ -106,9 +123,11 @@ export async function testManual(browser, url) {
   await seen(owner, 'No payments awaiting review')
   await tap(buyer, 'Refresh payment status')
   await tap(buyer, 'Correct payment reference')
+  assert.equal(await buyer.locator('.lockedViz').count(), 1)
   await utr.fill('012345678902')
   await tap(buyer, 'Submit for approval')
-  await seen(buyer, 'Awaiting approval')
+  await seen(buyer, 'Payment under review')
+  assert.equal(await buyer.getByRole('button', { name: 'Start debugging' }).count(), 0)
   await owner.setViewportSize({ width: 320, height: 720 })
   await tap(owner, 'Refresh payments')
   await tap(owner, 'Approve')
@@ -121,6 +140,7 @@ export async function testManual(browser, url) {
   await seen(owner, 'approved')
   await tap(buyer, 'Refresh payment status')
   await seen(buyer, 'Back to debugger')
+  assert.equal(await buyer.locator('.lockedViz').count(), 0)
   await buyer.close()
   await owner.close()
   console.log('Manual checkout, rejection, correction, approval and history passed.')

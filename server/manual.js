@@ -47,7 +47,10 @@ export async function submitManual({ db, upi }, uid, { plan, utr, note }, now) {
     requireThat(note === reference(uid, plan, upi, user), 409, 'Reopen checkout and check your plan.')
     requireThat(!(await tx.get(lock)).exists, 409,
       'This reference is already submitted. Check your payment history before paying again.')
-    const review = { id: record.id, status: 'pending', plan, submittedAt: now, lastFour: utr.slice(-4) }
+    // Corrections need verification so rejection cannot be undone by entering
+    // another number. A confirmed purchase restores eligibility at renewal.
+    const instantAccess = user.manualReview?.status !== 'rejected'
+    const review = { id: record.id, status: 'pending', plan, submittedAt: now, lastFour: utr.slice(-4), instantAccess }
     tx.create(lock, { id: record.id })
     tx.create(record, {
       ...review, uid, email: user.email, name: user.name, utr, note,
@@ -97,7 +100,7 @@ export async function decideManual(db, owner, { id, decision, verified, reason }
     const user = (await tx.get(member)).data()
     const reserved = (await tx.get(lock)).data()
     requireThat(user?.manualReview?.id === id && reserved?.id === id, 409, 'Payment record mismatch.')
-    const outcome = { status: decision, reviewedAt: now, ...(approve ? {} : { reason }) }
+    const outcome = { status: decision, reviewedAt: now, instantAccess: false, ...(approve ? {} : { reason }) }
     const changes = { manualReview: { ...user.manualReview, ...outcome } }
     if (approve) {
       Object.assign(changes, grantTerm(user, 'manual_' + id, row.plan, now))

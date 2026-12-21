@@ -5,7 +5,7 @@ import {
   signInWithPopup, signInWithRedirect, signOut,
 } from 'firebase/auth'
 import { canSaveLogin, loginConfig, mobileLogin } from './googleLogin'
-import { plans } from '../shared/plans.js'
+import { plans, provisionalPlan } from '../shared/plans.js'
 
 let auth
 const storageHelp = 'This browser could not save your sign-in. Open CodeLens directly in a regular Safari or Chrome tab and try again.'
@@ -60,7 +60,8 @@ export function useAccount() {
   const [members, setMembers] = useState(null)
   const generation = useRef(0)
   const [choice, setChoice] = useState('pro')
-  const active = !!(session?.subscription || session?.admin)
+  const provisional = !session?.subscription && !session?.admin ? provisionalPlan(session?.review) : null
+  const active = !!(session?.subscription || session?.admin || provisional)
   function show(name) {
     setPage(name)
     setMessage('')
@@ -242,6 +243,7 @@ export function useAccount() {
     user,
     session,
     active,
+    provisional,
     busy,
     message,
     page,
@@ -276,7 +278,8 @@ export function useAccount() {
       try {
         return (await call('debug', { language })).recorder
       } catch (e) {
-        setSession(null)
+        if (auth.currentUser?.uid !== user?.uid) throw e
+        await refresh(user).catch(() => setSession(null))
         show('plans')
         setMessage(e.message)
         throw e
