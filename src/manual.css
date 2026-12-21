@@ -46,10 +46,36 @@
   align-items: center;
   gap: 8px;
 }
-.scanCard a {
-  color: var(--accent);
+.scanCard a, .upiApps button {
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 8px;
   font-weight: 600;
-  padding: 6px 12px;
+  text-decoration: none;
+}
+.scanCard .anyUpi {
+  background: var(--accent);
+  color: var(--page);
+  width: 100%;
+}
+.upiApps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.upiApps :is(a,button) {
+  background: var(--raised);
+  border: 1px solid var(--graphite);
+  color: var(--cream);
+  font-size: clamp(12px, 3.4vw, 14px);
+  padding: 4px 1px;
+  white-space: normal;
+  min-width: 0;
+}
+.upiApps :is(a,button):is(:hover,:focus-visible,[aria-pressed="true"]) {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 .reviewStatus strong { color: var(--cream); }
 .paymentHead, .paymentFoot, .upiSummary { justify-content: space-between; }

@@ -4,6 +4,7 @@ import {
   ArrowLeft, ArrowUpRight, Check, CircleCheck, Clock3, Inbox, RefreshCw, ScanLine, ShieldCheck, X,
 } from 'lucide-react'
 import { plans } from '../shared/plans.js'
+import { upiOptions } from './upi.js'
 import './manual.css'
 
 const date = (time) => new Date(time).toLocaleString('en-IN', {
@@ -29,6 +30,35 @@ export function ReviewStatus({ a }) {
   )
 }
 
+function PaymentApps({ checkout }) {
+  const [selected, setSelected] = useState('')
+  const mobile = !!checkout.options[0].href
+  return (
+    <div className="scanCard">
+      {mobile ? (
+        <a className="anyUpi" href={checkout.url} onClick={() => setSelected('your UPI app')}>
+          Pay by any UPI app <ArrowUpRight size={15} />
+        </a>
+      ) : <strong>Scan with any UPI app</strong>}
+      <div className="upiApps" role="group" aria-label="Choose a UPI app">
+        {checkout.options.map(({ name, href }) => href ? (
+          <a key={name} href={href} onClick={() => setSelected(name)}>{name}</a>
+        ) : (
+          <button key={name} type="button" aria-pressed={selected === name}
+            onClick={() => setSelected(name)}>{name}</button>
+        ))}
+      </div>
+      <small role="status">{mobile
+        ? selected ? 'Check the payment status in ' + selected + '. Don’t pay again if pending or debited.'
+          : 'Choose an installed app or scan from another phone.'
+        : 'Open ' + (selected || 'your UPI app') + ' on your phone and scan this QR code.'}</small>
+      <QRCodeSVG value={checkout.url} size={182} level="M" marginSize={4}
+        title={'Scan to pay ₹' + checkout.amount / 100 + ' with UPI'} />
+      <small>Keep the payment note <b>{checkout.note}</b></small>
+    </div>
+  )
+}
+
 export function ManualCheckout({ a, onScan }) {
   const [checkout, setCheckout] = useState(null)
   const [utr, setUtr] = useState('')
@@ -40,9 +70,9 @@ export function ManualCheckout({ a, onScan }) {
   function start() {
     a.task('Preparing UPI payment…', async () => {
       const result = await a.request('manualCheckout', { plan: a.choice })
-      if (result.amount !== plan.amount || result.plan !== a.choice || !result.url.startsWith('upi://pay?'))
+      if (result.amount !== plan.amount || result.plan !== a.choice)
         throw new Error('Checkout changed. Reload the page.')
-      setCheckout(result)
+      setCheckout({ ...result, options: upiOptions(result, navigator) })
       onScan(true)
     })
   }
@@ -78,13 +108,7 @@ export function ManualCheckout({ a, onScan }) {
           </button>
         </>
       ) : (
-        <div className="scanCard">
-          <QRCodeSVG value={checkout.url} size={182} level="M" marginSize={4}
-            title={'Scan to pay ₹' + plan.amount / 100 + ' with UPI'} />
-          <small>Scan with your UPI app or pay on this device.</small>
-          <a href={checkout.url}>Open UPI app <ArrowUpRight size={15} /></a>
-          <small>Keep the payment note <b>{checkout.note}</b></small>
-        </div>
+        <PaymentApps checkout={checkout} />
       )}
       <label>UPI reference number (UTR)
         <input autoComplete="off" required inputMode="numeric" pattern="[0-9]{12}" maxLength={12}

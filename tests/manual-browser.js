@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 export async function testManual(browser, url) {
   let request
   const note = 'CL123456789A'
-  const buyer = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const buyer = await browser.newPage({ viewport: { width: 390, height: 844 }, userAgent: 'Android Mobile' })
   const owner = await browser.newPage({ viewport: { width: 1040, height: 820 } })
   const tap = (page, name) => page.getByRole('button', { name, exact: true }).click({ timeout: 5000 })
   const seen = (page, text) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 5000 })
@@ -23,8 +23,11 @@ export async function testManual(browser, url) {
       if (action === 'session') return send({ uid: 'buyer', admin, manual: true, now: Date.now(),
         review: admin ? null : request, subscription: !admin && request?.status === 'approved'
           ? { plan: 'pro', start: Date.now(), end: Date.now() + 3600000 } : null })
-      if (action === 'manualCheckout') return send({ plan: 'pro', amount: 900, note,
-        url: 'upi://pay?pa=test%40invalid&pn=CodeLens&am=9.00&cu=INR&tn=' + note })
+      if (action === 'manualCheckout') {
+        const amount = data.plan === 'max' ? 4900 : 900
+        return send({ plan: data.plan, amount, note,
+          url: 'upi://pay?pa=test%40invalid&pn=CodeLens&am=' + (amount / 100).toFixed(2) + '&cu=INR&tn=' + note })
+      }
       if (action === 'submitManual') {
         assert.equal(data.note, note)
         request = { id: 'sample', status: 'pending', plan: data.plan, submittedAt: Date.now(),
@@ -63,11 +66,21 @@ export async function testManual(browser, url) {
   await tap(owner, 'Close')
   await tap(owner, 'My account')
   await tap(buyer.locator('dialog.accountDialog'), 'View plans')
+  await buyer.locator('.priceGrid button').last().click()
+  await tap(buyer, 'Pay ₹49 with UPI')
+  await buyer.locator('.anyUpi').waitFor({timeout:5000})
+  assert.deepEqual(await buyer.locator('.upiApps a').allTextContents(), ['PhonePe', 'Google Pay', 'Paytm'])
+  for (const link of await buyer.locator('.upiApps a').all())
+    assert.match(await link.getAttribute('href'), /am=49\.00&cu=INR/)
+  await tap(buyer.locator('dialog.accountDialog'), 'Plans')
+  await buyer.locator('.priceGrid button').first().click()
   await tap(buyer, 'Pay ₹9 with UPI')
   const utr = buyer.getByLabel('UPI reference number (UTR)')
   await utr.waitFor({ timeout: 5000 })
   assert.ok(await buyer.locator('.scanCard svg path').count() > 0)
-  assert.match(await buyer.getByText('Open UPI app').getAttribute('href'), /am=9.00&cu=INR/)
+  assert.match(await buyer.getByText('Pay by any UPI app').getAttribute('href'), /am=9\.00&cu=INR/)
+  for (const link of await buyer.locator('.upiApps a').all())
+    assert.match(await link.getAttribute('href'), /am=9\.00&cu=INR/)
   await checkLayout(buyer, 'checkout')
   await utr.fill('012345678901')
   await tap(buyer, 'Submit for approval')
