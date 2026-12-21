@@ -33,13 +33,27 @@
 .scanCard {
   justify-items: center;
   text-align: center;
-  gap: 9px;
+  gap: 7px;
+  padding: 12px;
 }
-.scanCard svg[role="img"], .scanCard > svg {
+.manualCheckout { gap: 10px; }
+.scanCard canvas {
   border-radius: 8px;
   max-width: 100%;
   height: auto;
 }
+.scanCard .saveQr {
+  min-height: 42px;
+  width: 100%;
+  background: var(--accent);
+  color: var(--page);
+  font-weight: 600;
+}
+.scanCard .saveQr:hover:not(:disabled) { background: var(--cream); color: var(--page); }
+.directUpi { width: 100%; min-width: 0; }
+.directUpi summary { cursor: pointer; font-size: 13px; padding: 9px 0; color: var(--accent); }
+.directUpi .upiApps { margin-top: 8px; }
+.manualCheckout .upiWarning { color: var(--tan); }
 .scanCard a, .reviewStatus strong, .bankReminder, .reviewTools, .reviewActions,
 .paymentHead, .paymentFoot, .upiSummary, .reviewConfirm label {
   display: flex;

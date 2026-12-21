@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react'
-import { QRCodeSVG } from 'qrcode.react'
+import { useState, useEffect, useRef } from 'react'
+import { QRCodeCanvas } from 'qrcode.react'
 import {
-  ArrowLeft, ArrowUpRight, Check, CircleCheck, Clock3, Inbox, RefreshCw, ScanLine, ShieldCheck, X,
+  ArrowLeft, ArrowUpRight, Check, CircleCheck, Clock3, Download, Inbox, RefreshCw, ScanLine, ShieldCheck, X,
 } from 'lucide-react'
 import { plans } from '../shared/plans.js'
 import { upiOptions } from './upi.js'
@@ -32,29 +32,52 @@ export function ReviewStatus({ a }) {
 
 function PaymentApps({ checkout }) {
   const [selected, setSelected] = useState('')
+  const [saveHint, setSaveHint] = useState('')
+  const qr = useRef(null)
   const mobile = !!checkout.options[0].href
+  function saveQr() {
+    try {
+      const link = document.createElement('a')
+      link.download = 'CodeLens-' + checkout.plan + '-UPI.png'
+      link.href = qr.current.toDataURL('image/png')
+      link.click()
+      setSaveHint('Open Scan in your UPI app and select the saved image if supported. You can also scan from another phone.')
+    } catch {
+      setSaveHint('Couldn’t save the QR. Take a screenshot or scan from another phone.')
+    }
+  }
+  const apps = (
+    <div className="upiApps" role="group" aria-label="Choose a UPI app">
+      {checkout.options.map(({ name, href }) => href ? (
+        <a key={name} href={href} onClick={() => setSelected(name)}>{name}</a>
+      ) : (
+        <button key={name} type="button" aria-pressed={selected === name}
+          onClick={() => setSelected(name)}>{name}</button>
+      ))}
+    </div>
+  )
   return (
     <div className="scanCard">
-      {mobile ? (
-        <a className="anyUpi" href={checkout.url} onClick={() => setSelected('your UPI app')}>
-          Pay by any UPI app <ArrowUpRight size={15} />
-        </a>
-      ) : <strong>Scan with any UPI app</strong>}
-      <div className="upiApps" role="group" aria-label="Choose a UPI app">
-        {checkout.options.map(({ name, href }) => href ? (
-          <a key={name} href={href} onClick={() => setSelected(name)}>{name}</a>
-        ) : (
-          <button key={name} type="button" aria-pressed={selected === name}
-            onClick={() => setSelected(name)}>{name}</button>
-        ))}
-      </div>
-      <small role="status">{mobile
-        ? selected ? 'Check the payment status in ' + selected + '. Don’t pay again if pending or debited.'
-          : 'Choose an installed app or scan from another phone.'
-        : 'Open ' + (selected || 'your UPI app') + ' on your phone and scan this QR code.'}</small>
-      <QRCodeSVG value={checkout.url} size={182} level="M" marginSize={4}
-        title={'Scan to pay ₹' + checkout.amount / 100 + ' with UPI'} />
+      <strong>Scan to pay ₹{checkout.amount / 100} · Check the recipient</strong>
+      <QRCodeCanvas ref={qr} value={checkout.url} size={540} level="M" marginSize={4}
+        style={{width: 180, height: 'auto'}} role="img"
+        aria-label={'Scan to pay ₹' + checkout.amount / 100 + ' with UPI'} />
+      <button type="button" className="saveQr" onClick={saveQr}><Download size={16} /> Save QR</button>
+      <small role="status">{saveHint || (mobile
+        ? 'On one phone? Save the QR and select it in your UPI scanner if supported.'
+        : 'Open ' + (selected || 'your UPI app') + ' on your phone and scan this QR code.')}</small>
       <small>Keep the payment note <b>{checkout.note}</b></small>
+      {mobile ? (
+        <details className="directUpi">
+          <summary>Open PhonePe, Google Pay or Paytm</summary>
+          <a className="anyUpi" href={checkout.url} onClick={() => setSelected('your UPI app')}>
+            Pay by any UPI app <ArrowUpRight size={15} />
+          </a>
+          {apps}
+        </details>
+      ) : apps}
+      <small className="upiWarning">Declined? Check {mobile && selected ? selected : 'your app'} and bank history.
+        Don’t pay again if pending or debited.</small>
     </div>
   )
 }
@@ -115,7 +138,7 @@ export function ManualCheckout({ a, onScan }) {
           value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))}
           placeholder="12 digits from your receipt" />
       </label>
-      <small>Find the 12-digit bank reference in your completed payment. Never enter a PIN or OTP.</small>
+      <small>Only submit a successful payment’s 12-digit reference. Never enter a PIN or OTP here.</small>
       <button className="payBtn" disabled={!!a.busy || utr.length !== 12}>Submit for approval</button>
     </form>
   )
