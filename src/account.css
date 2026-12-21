@@ -56,6 +56,16 @@
 }
 .introArray span:nth-child(2) b { color: var(--sage); background: #29483F; border-color: #639E89; }
 .welcome .entry { gap: 12px; }
+.challengeLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--sage);
+  font-size: 14px;
+  min-height: 40px;
+  text-underline-offset: 4px;
+}
 .welcome h1 { margin: 0; font-size: 26px; letter-spacing: -.04em; color: var(--cream); }
 .welcome p { margin: 0 0 12px; line-height: 1.6; color: var(--sub); }
 .welcome button { min-height: 44px; font-size: 14px; border-radius: 9px; }

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can you predict the output? 3 Java and C++ challenges | CodeLens</title>
+  <meta name="description" content="Try three short Java and C++ puzzles about arrays, stacks and loops. Pick the output and see each line explained visually. No sign-in needed.">
+  <link rel="canonical" href="https://code-lens-vert-alpha.vercel.app/challenge.html">
+  <meta property="og:url" content="https://code-lens-vert-alpha.vercel.app/challenge.html">
+  <meta property="og:site_name" content="CodeLens">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Two array names. One change. What prints?">
+  <meta property="og:description" content="Can you get 3/3? Predict the output, then watch each line change the data. Java and C++ • No login needed.">
+  <meta property="og:image" content="https://code-lens-vert-alpha.vercel.app/output-challenge.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Java array puzzle asking what a[1] prints after changing b[1].">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/symbol.svg">
+  <link rel="stylesheet" href="./challenge.css">
+  <script src="./challenge.js" defer></script>
+</head>
+<body>
+  <header><a href="/" class="logo"><img src="./symbol.svg" width="36" height="36" alt="">CodeLens</a>
+    <button id="share">Share challenge ↗</button></header>
+  <main>
+    <div id="notice" role="status"></div>
+    <div class="kicker"><span id="topic">01 / 03 · JAVA ARRAYS</span><span id="score">0 correct</span></div>
+    <h1 tabindex="-1">What prints?</h1>
+    <p id="hint">Two names point to an array. Does changing one affect the other?</p>
+    <section aria-label="Code puzzle">
+      <pre><code id="code">int[] a = {2, 4, 6};
+int[] b = a;
+b[1] += a[0];
+System.out.println(a[1]);</code></pre>
+      <div id="choices" aria-label="Choose the output" role="group"></div>
+      <div id="answer" hidden>
+        <div id="feedback" role="status"></div>
+        <div id="trace" aria-live="polite">
+          <div id="diagram"></div>
+          <p id="explain"></p>
+        </div>
+        <div class="controls">
+          <button id="prev" aria-label="Previous line">←</button>
+          <span id="step"></span>
+          <button id="next">Next line →</button>
+        </div>
+      </div>
+    </section>
+    <footer><p>Try your own Java or C++ code in CodeLens.</p>
+      <a class="run" href="/?utm_source=challenge&amp;utm_medium=referral">Open the free runner →</a>
+      <small>Run code for free. Full visual debugging requires a plan.</small>
+    </footer>
+  </main>
+</body>
+</html>
