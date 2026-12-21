@@ -19,15 +19,23 @@ export function embeddedBrowser(agent) {
 
 const handoff = '?signin=google'
 
-export function browserSignInLink(agent, origin) {
+export function browserSignInLinks(agent, origin) {
   const url = new URL('/' + handoff, origin)
-  if (/Android/i.test(agent) && url.protocol === 'https:') {
-    // Let Android resolve the default browser. Never forward referral queries
-    // or fragments into an intent, and don't require Chrome to be installed.
-    return 'intent://' + url.host + '/' + handoff +
-      '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'
+  // Forward only our own sign-in route, never referral parameters or tokens.
+  const target = '//' + url.host + '/' + handoff
+  if (url.protocol === 'https:' && /Android/i.test(agent)) {
+    const intent = 'intent:' + target +
+      '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;'
+    return {
+      primary: intent + 'end',
+      chrome: intent + 'package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url.href) + ';end',
+    }
   }
-  return url.href
+  if (url.protocol === 'https:' && /iPhone|iPad|iPod|Macintosh.*Mobile/i.test(agent)) {
+    // iOS has no web API for choosing the user's default browser from a webview.
+    return { primary: 'x-safari-https:' + target, chrome: 'googlechromes:' + target }
+  }
+  return { primary: url.href }
 }
 
 export function isSignInLink(search) {

@@ -2,14 +2,26 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { handle } from '../server/service.js'
-import { browserSignInLink, canSaveLogin, embeddedBrowser, isSignInLink, loginConfig, mobileLogin } from '../src/googleLogin.js'
+import { browserSignInLinks, canSaveLogin, embeddedBrowser, isSignInLink, loginConfig, mobileLogin } from '../src/googleLogin.js'
 
 test('In-app sign-in hands only the login path to the device browser', () => {
   const origin = 'https://code-lens-vert-alpha.vercel.app'
   const url = origin + '/?ref=ad#tracking'
-  assert.equal(browserSignInLink('iPhone Instagram', url), origin + '/?signin=google')
-  assert.equal(browserSignInLink('Android Instagram', url),
-    'intent://code-lens-vert-alpha.vercel.app/?signin=google#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end')
+  const target = '//code-lens-vert-alpha.vercel.app/?signin=google'
+  for (const agent of ['iPhone Instagram', 'iPad Instagram', 'Macintosh Mobile/23 Instagram']) {
+    assert.deepEqual(browserSignInLinks(agent, url), {
+      primary: 'x-safari-https:' + target, chrome: 'googlechromes:' + target,
+    })
+  }
+  const android = browserSignInLinks('Android Instagram', url)
+  const intent = 'intent:' + target + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;'
+  assert.equal(android.primary, intent + 'end')
+  assert.equal(android.chrome, intent + 'package=com.android.chrome;S.browser_fallback_url=' +
+    encodeURIComponent('https:' + target) + ';end')
+  assert.deepEqual(browserSignInLinks('Instagram Desktop', url), { primary: 'https:' + target })
+  assert.deepEqual(browserSignInLinks('iPhone Instagram', 'http://localhost:5173'), {
+    primary: 'http://localhost:5173/?signin=google',
+  })
   assert.equal(isSignInLink('?signin=google'), true)
   assert.equal(isSignInLink('?other=value'), false)
 })

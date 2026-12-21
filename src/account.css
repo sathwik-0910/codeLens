@@ -31,18 +31,9 @@
 }
 .welcome .brand { font-size: 22px; }
 .welcomeCard { margin-block: auto; flex-shrink: 0; }
-a.googleSign {
-  font: inherit;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  border-radius: 9px;
-  min-height: 44px;
-  text-decoration: none;
-}
-.browserHint { text-align: center; line-height: 1.5; font-size: 13px; color: var(--sub); }
-.browserHint b { color: var(--cream); }
+.browserHint { display: grid; gap: 10px; text-align: center; line-height: 1.5; font-size: 13px; color: var(--sub); }
+.browserHint b { color: var(--cream); overflow-wrap: anywhere; }
+.browserHint button { min-height: 44px; color: var(--accent); border-color: var(--steel); }
 .welcome h2 {
   font-size: clamp(32px, 4vw, 46px);
   font-weight: 620;

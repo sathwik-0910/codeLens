@@ -13,7 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { plans } from '../shared/plans'
-import { browserSignInLink, embeddedBrowser, isSignInLink } from './googleLogin'
+import { browserSignInLinks, embeddedBrowser, isSignInLink } from './googleLogin'
 import { ManualCheckout, ReviewStatus, PaymentDashboard } from './ManualPayments.jsx'
 import './account.css'
 const date = (value) =>
@@ -121,19 +121,24 @@ export function Welcome({ account: a, onGuest }) {
 
 function Login({ a, onGuest }) {
   const embedded = embeddedBrowser(navigator.userAgent)
-  const stayedInApp = embedded && isSignInLink(location.search)
-  const [attempted, setAttempted] = useState(false)
-  const SignIn = embedded ? 'a' : 'button'
-  const link = embedded && browserSignInLink(navigator.userAgent, location.origin)
-  const action = embedded ? {
-    href: link,
-    target: link.startsWith('intent:') ? '_self' : '_blank',
-    rel: 'noopener noreferrer',
-    onClick: () => setAttempted(true),
-  } : { disabled: !a.ready || !a.info.config || !!a.busy, onClick: a.login }
+  const [attempt, setAttempt] = useState(() => isSignInLink(location.search) ? 'primary' : '')
+  const links = embedded && browserSignInLinks(navigator.userAgent, location.origin)
+  function openBrowser(choice) {
+    // Stay in the original tap. Webviews may intercept anchors or ignore
+    // delayed navigation, and a blocked popup doesn't always throw.
+    setAttempt(choice)
+    try {
+      // Use a direct navigation for Chrome if the app disallows new windows.
+      window.open(links[choice], choice === 'chrome' ? '_self' : '_blank', 'noopener,noreferrer')
+    } catch {
+      // Keep the alternative available on the current page.
+    }
+  }
   return (
     <>
-      {!stayedInApp && <SignIn className="googleSign" {...action}>
+      <button className="googleSign" type="button"
+        disabled={!embedded && (!a.ready || !a.info.config || !!a.busy)}
+        onClick={embedded ? () => openBrowser('primary') : a.login}>
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
           <path
             fill="#4285f4"
@@ -150,10 +155,16 @@ function Login({ a, onGuest }) {
           />
         </svg>
         Continue with Google
-      </SignIn>}
-      {embedded && <div role="status" className="browserHint">
-        {attempted || stayedInApp ? <>To finish Google sign-in, tap <b>⋯</b> in the app and choose <b>Open in browser</b> or <b>Open in Safari</b>.</>
-          : 'Opens your browser for Google sign-in.'}
+      </button>
+      {embedded && <div className="browserHint">
+        <span role="status">
+          {!attempt ? (links.primary.startsWith('x-safari-') ? 'Opens Safari for Google sign-in.' : 'Opens your browser for Google sign-in.')
+            : attempt === 'primary' && links.chrome ? 'Still here? Try Chrome if it’s installed.'
+            : <>If this app blocks browsers, visit <b>{location.host}</b> directly in your browser.</>}
+        </span>
+        {attempt && links.chrome && <button type="button" onClick={() => openBrowser('chrome')}>
+          Open in Chrome <ArrowRight size={16} />
+        </button>}
       </div>}
       {onGuest && <button className="lowKey" onClick={onGuest} disabled={!!a.busy}>
         Skip for now <ArrowRight />
