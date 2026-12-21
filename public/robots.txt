@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /__/auth/
-Sitemap: https://code-lens-vert-alpha.vercel.app/sitemap.xml

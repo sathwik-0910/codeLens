@@ -111,7 +111,6 @@ export function Welcome({ account: a, onGuest }) {
         <div className="entry">
           <h1 id="welcomeTitle">{a.ready ? 'Sign in to CodeLens' : 'Opening CodeLens'}</h1>
           <p>Run Java and C++ for free. Sign in to access your plan on any device.</p>
-          <a href="/challenge.html" className="challengeLink">Try 3 output puzzles · No login <ArrowRight size={15} /></a>
           {!a.ready ? <div role="status">Checking your session…</div> : (
             <>
               <Login a={a} onGuest={onGuest} />
