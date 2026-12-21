@@ -66,11 +66,21 @@ function runWorker(language, source, input, token, recorder, onStatus) {
       cancelPending = null
       reject(new Error(message))
     }
-    const timer = setTimeout(() => fail(name + ' timed out. Check your connection and loops.'), 60000)
+    // Downloads on slow connections should not consume the execution budget.
+    let timer = setTimeout(() => fail(name + ' download timed out. Check your connection.'), 120000)
     cancelPending = () => fail('Execution stopped.')
     worker.onerror = () => fail(name + ' did not load. Reload the page to retry.')
     worker.onmessage = ({ data }) => {
-      if (data.status) return onStatus(data.status)
+      if (data.progress) {
+        return onStatus('Loading ' + name + ' · ' + (data.progress / 1000000).toFixed(1) + ' MB')
+      }
+      if (data.status) {
+        if (data.status !== 'Checking source') {
+          clearTimeout(timer)
+          timer = setTimeout(() => fail(name + ' timed out. Check your loops.'), 60000)
+        }
+        return onStatus(data.status)
+      }
       if (data.error) return fail(data.error)
       clearTimeout(timer)
       cancelPending = null

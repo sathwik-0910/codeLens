@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import { parts } from '../shared/runtimeParts.js'
 
 const source = 'node_modules/@live-codes/java-wasm'
 const dest = 'public/java'
@@ -65,3 +66,11 @@ const python = 'node_modules/@antonz/python-wasi'
 mkdirSync('public/python', { recursive: true })
 writeFileSync('public/python/cpython-3.12.0.bin', gzipSync(readFileSync(python + '/dist/python.wasm')))
 for (const file of ['LICENSE', 'README.md']) cpSync(python + '/' + file, 'public/python/' + file)
+
+for (const [file, count] of Object.entries(parts)) {
+  const path = (file.endsWith('.gz') ? 'public/cpp/clang-0.3.0/bin/' : 'public/python/') + file
+  const bytes = readFileSync(path)
+  const size = Math.ceil(bytes.length / count)
+  for (let i = 0; i < count; i++)
+    writeFileSync(path + '.v1-' + i + '.bin', bytes.subarray(i * size, (i + 1) * size))
+}

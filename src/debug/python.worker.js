@@ -1,7 +1,9 @@
 import { runPython } from './python.js'
+import { download } from './download.js'
 
 async function load() {
-  const response = await fetch('/python/cpython-3.12.0.bin')
+  const url = '/python/cpython-3.12.0.bin'
+  const response = await download(url).catch(() => fetch(url))
   if (!response.ok) throw new Error('Python failed to download. Reload and try again.')
   const bytes = response.body.pipeThrough(new DecompressionStream('gzip'))
   return WebAssembly.compile(await new Response(bytes).arrayBuffer())

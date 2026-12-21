@@ -1,10 +1,12 @@
 import { createCompiler } from '@live-codes/clang-wasm'
 import { createToolchain, CLANG_DRIVER_DEFAULT_ARGS } from '@live-codes/clang-wasm/toolchain'
 import { instrumentCpp, decodeCpp } from './cpp.js'
+import { installClangDownloads } from './download.js'
 
 // Both drivers share Clang, the linker and the same in-memory file system.
 const drivers = new Map()
 const baseUrl = new URL('/cpp/clang-0.3.0/', self.location.href)
+installClangDownloads(baseUrl)
 const compileArgs = ['-O1']
 let tools, preparing = false
 self.onmessage = async ({ data: { language, source, input, token, recorder, warm, compileOnly } }) => {
