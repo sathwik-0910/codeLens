@@ -50,46 +50,12 @@
   font-weight: 600;
 }
 .scanCard .saveQr:hover:not(:disabled) { background: var(--cream); color: var(--page); }
-.directUpi { width: 100%; min-width: 0; }
-.directUpi summary { cursor: pointer; font-size: 13px; padding: 9px 0; color: var(--accent); }
-.directUpi .upiApps { margin-top: 8px; }
 .manualCheckout .upiWarning { color: var(--tan); }
-.scanCard a, .reviewStatus strong, .bankReminder, .reviewTools, .reviewActions,
+.reviewStatus strong, .bankReminder, .reviewTools, .reviewActions,
 .paymentHead, .paymentFoot, .upiSummary, .reviewConfirm label {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.scanCard a, .upiApps button {
-  justify-content: center;
-  min-height: 44px;
-  border-radius: 8px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.scanCard .anyUpi {
-  background: var(--accent);
-  color: var(--page);
-  width: 100%;
-}
-.upiApps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  width: 100%;
-}
-.upiApps :is(a,button) {
-  background: var(--raised);
-  border: 1px solid var(--graphite);
-  color: var(--cream);
-  font-size: clamp(12px, 3.4vw, 14px);
-  padding: 4px 1px;
-  white-space: normal;
-  min-width: 0;
-}
-.upiApps :is(a,button):is(:hover,:focus-visible,[aria-pressed="true"]) {
-  border-color: var(--gold);
-  color: var(--gold);
 }
 .reviewStatus strong { color: var(--cream); }
 .paymentHead, .paymentFoot, .upiSummary { justify-content: space-between; }

@@ -234,14 +234,13 @@ function Pricing({ a }) {
               </button>
             ))}
           </div>
-          <div className="upiLine">
-            <ScanLine size={17} />
-            UPI QR · PhonePe · Google Pay · Paytm
-          </div>
-          <small>
-            One payment, no auto-renewal. Access starts after confirmation. Available UPI apps depend on your
-            device.
-          </small>
+          {a.session?.manual && (
+            <div className="upiLine">
+              <ScanLine size={17} />
+              Manual QR payment · UTR required
+            </div>
+          )}
+          <small>One payment, no auto-renewal. Access starts after confirmation.</small>
         </>
       )}
       {a.session?.manual ? (

@@ -1,20 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { manualCheckout } from '../server/manual.js'
-import { upiOptions } from '../src/upi.js'
+import { validateQr } from '../src/upi.js'
 
 const db = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({}) }) }) }) }
 for (const plan of ['pro', 'max']) {
-  test(plan + ' keeps the server QR details unchanged for all three UPI apps', async () => {
+  test(plan + ' validates the payment amount and recipient for manual QR checkout', async () => {
     const checkout = await manualCheckout({ db, upi: 'example@invalid' }, 'buyer', { plan }, Date.now())
-    const query = new URL(checkout.url).search
-    const options = userAgent => upiOptions(checkout, { userAgent }).map(app => app.href)
-    assert.deepEqual(options('Android'), ['com.phonepe.app','com.google.android.apps.nbu.paisa.user','net.one97.paytm']
-      .map(pkg => 'intent://pay' + query + '#Intent;scheme=upi;package=' + pkg + ';end'))
-    assert.deepEqual(options('iPhone'), ['phonepe://pay','gpay://upi/pay','paytmmp://pay'].map(prefix => prefix + query))
-    assert.deepEqual(options('Windows'), [null, null, null])
+    assert.doesNotThrow(() => validateQr(checkout))
+    const params = new URL(checkout.url).searchParams
+    assert.equal(params.get('pa'), 'example@invalid')
+    assert.equal(params.get('am'), plan === 'pro' ? '9.00' : '49.00')
+    assert.equal(params.get('tn'), checkout.note)
     for (const suffix of ['&am=1', '&pa=other%40invalid', '#Intent;end'])
-      assert.throws(() => upiOptions({ ...checkout, url: checkout.url + suffix }, {userAgent:'Android'}))
-    assert.throws(() => upiOptions({ ...checkout, amount: 1 }, {userAgent:'iPhone'}))
+      assert.throws(() => validateQr({ ...checkout, url: checkout.url + suffix }))
+    assert.throws(() => validateQr({ ...checkout, amount: 1 }))
   })
 }

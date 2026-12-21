@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { QRCodeCanvas } from 'qrcode.react'
 import {
-  ArrowLeft, ArrowUpRight, Check, CircleCheck, Clock3, Download, Inbox, RefreshCw, ScanLine, ShieldCheck, X,
+  ArrowLeft, Check, CircleCheck, Clock3, Download, Inbox, RefreshCw, ScanLine, ShieldCheck, X,
 } from 'lucide-react'
 import { plans } from '../shared/plans.js'
-import { upiOptions } from './upi.js'
+import { validateQr } from './upi.js'
 import './manual.css'
 
 const date = (time) => new Date(time).toLocaleString('en-IN', {
@@ -30,54 +30,30 @@ export function ReviewStatus({ a }) {
   )
 }
 
-function PaymentApps({ checkout }) {
-  const [selected, setSelected] = useState('')
+function PaymentQr({ checkout }) {
   const [saveHint, setSaveHint] = useState('')
   const qr = useRef(null)
-  const mobile = !!checkout.options[0].href
   function saveQr() {
     try {
       const link = document.createElement('a')
       link.download = 'CodeLens-' + checkout.plan + '-UPI.png'
       link.href = qr.current.toDataURL('image/png')
       link.click()
-      setSaveHint('Open Scan in your UPI app and select the saved image if supported. You can also scan from another phone.')
+      setSaveHint('Select the saved image in your payment app’s scanner if supported, or scan from another phone.')
     } catch {
       setSaveHint('Couldn’t save the QR. Take a screenshot or scan from another phone.')
     }
   }
-  const apps = (
-    <div className="upiApps" role="group" aria-label="Choose a UPI app">
-      {checkout.options.map(({ name, href }) => href ? (
-        <a key={name} href={href} onClick={() => setSelected(name)}>{name}</a>
-      ) : (
-        <button key={name} type="button" aria-pressed={selected === name}
-          onClick={() => setSelected(name)}>{name}</button>
-      ))}
-    </div>
-  )
   return (
     <div className="scanCard">
-      <strong>Scan to pay ₹{checkout.amount / 100} · Check the recipient</strong>
+      <strong>Scan this QR code to pay ₹{checkout.amount / 100}</strong>
       <QRCodeCanvas ref={qr} value={checkout.url} size={540} level="M" marginSize={4}
         style={{width: 180, height: 'auto'}} role="img"
-        aria-label={'Scan to pay ₹' + checkout.amount / 100 + ' with UPI'} />
+        aria-label={'Scan to pay ₹' + checkout.amount / 100} />
       <button type="button" className="saveQr" onClick={saveQr}><Download size={16} /> Save QR</button>
-      <small role="status">{saveHint || (mobile
-        ? 'On one phone? Save the QR and select it in your UPI scanner if supported.'
-        : 'Open ' + (selected || 'your UPI app') + ' on your phone and scan this QR code.')}</small>
-      <small>Keep the payment note <b>{checkout.note}</b></small>
-      {mobile ? (
-        <details className="directUpi">
-          <summary>Open PhonePe, Google Pay or Paytm</summary>
-          <a className="anyUpi" href={checkout.url} onClick={() => setSelected('your UPI app')}>
-            Pay by any UPI app <ArrowUpRight size={15} />
-          </a>
-          {apps}
-        </details>
-      ) : apps}
-      <small className="upiWarning">Declined? Check {mobile && selected ? selected : 'your app'} and bank history.
-        Don’t pay again if pending or debited.</small>
+      {saveHint && <small role="status">{saveHint}</small>}
+      <small>Check the recipient and keep the payment note <b>{checkout.note}</b>.</small>
+      <small className="upiWarning">Don’t pay again if pending or debited.</small>
     </div>
   )
 }
@@ -91,11 +67,12 @@ export function ManualCheckout({ a, onScan }) {
   const correction = rejected && a.session.review.plan === a.choice
 
   function start() {
-    a.task('Preparing UPI payment…', async () => {
+    a.task('Preparing QR code…', async () => {
       const result = await a.request('manualCheckout', { plan: a.choice })
       if (result.amount !== plan.amount || result.plan !== a.choice)
         throw new Error('Checkout changed. Reload the page.')
-      setCheckout({ ...result, options: upiOptions(result, navigator) })
+      validateQr(result)
+      setCheckout(result)
       onScan(true)
     })
   }
@@ -110,7 +87,7 @@ export function ManualCheckout({ a, onScan }) {
     <>
       {rejected && <ReviewStatus a={a} />}
       <button className="payBtn" onClick={start} disabled={!!a.busy}>
-        <ScanLine size={17} /> {correction ? 'Correct payment reference' : 'Pay ₹' + plan.amount / 100 + ' with UPI'}
+        <ScanLine size={17} /> {correction ? 'Correct payment reference' : 'Pay ₹' + plan.amount / 100 + ' by QR code'}
       </button>
       <small>The owner checks your reference and the bank credit before activating your plan.</small>
     </>
@@ -131,14 +108,14 @@ export function ManualCheckout({ a, onScan }) {
           </button>
         </>
       ) : (
-        <PaymentApps checkout={checkout} />
+        <PaymentQr checkout={checkout} />
       )}
-      <label>UPI reference number (UTR)
+      <label>Payment reference (UTR)
         <input autoComplete="off" required inputMode="numeric" pattern="[0-9]{12}" maxLength={12}
           value={utr} onChange={(e) => setUtr(e.target.value.replace(/\D/g, ''))}
           placeholder="12 digits from your receipt" />
       </label>
-      <small>Only submit a successful payment’s 12-digit reference. Never enter a PIN or OTP here.</small>
+      <small>After a successful payment, enter the 12-digit UTR from your receipt and submit it for approval. Never enter a PIN or OTP here.</small>
       <button className="payBtn" disabled={!!a.busy || utr.length !== 12}>Submit for approval</button>
     </form>
   )

@@ -46,9 +46,9 @@ To enable payment collection later, add these server variables to Vercel's Produ
 | MANUAL_UPI_ID | The receiving UPI address. Use a payment address you are authorized to collect with. |
 | PAYMENT_PROVIDER | `manual` |
 
-A direct UPI QR and its app link reveal the receiving address to the customer. CodeLens generates the QR locally after sign-in. Verify the destination and plan amount with your own UPI app before accepting payments. A scan or a payment-app return cannot activate a subscription.
+A direct UPI QR reveals the receiving address to the customer. CodeLens generates the QR locally after sign-in. Verify the destination and plan amount with your own UPI app before accepting payments. A scan alone cannot activate a subscription.
 
-1. The customer signs in and selects Pro (₹9 for 2 months) or Max (₹49 for 12 months). They scan the QR or open their UPI app on a compatible phone. They enter the 12-digit bank reference from their successful payment. CodeLens never requests a PIN, OTP, or screenshot.
+1. The customer signs in and selects Pro (₹9 for 2 months) or Max (₹49 for 12 months). They scan the QR or use Save QR to import the image in a compatible payment app. They enter the 12-digit bank reference from their successful payment. CodeLens never requests a PIN, OTP, or screenshot.
 2. In **Payment approvals**, refresh Pending. Match the transaction reference and full credit in your bank account. Check the payment note if available. An unmatched claim should stay pending until checked. Approve only after matching the credit. Rejection shows the customer a reason and lets them correct the reference. Rejecting a request does not refund a bank transfer.
 3. On approval, access starts immediately and expires after the purchased calendar months. Buyers can use **Refresh payment status** or wait for their next session refresh. History records the decision and time. Only one pending submission is allowed per buyer. A reference already approved cannot grant another term.
 4. Firestore stores submissions and decisions in `manualPayments`, reference reservations in `manualReferences`, and the buyer's latest status in their member record. Keep the deny-all client rules in place. Handle refunds, disputes and incorrect approvals separately. Review privacy, contact, refund and cancellation information before enabling collection.
