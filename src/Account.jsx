@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react'
 import { plans } from '../shared/plans'
+import { embeddedBrowser } from './googleLogin'
 import { ManualCheckout, ReviewStatus, PaymentDashboard } from './ManualPayments.jsx'
 import './account.css'
 const date = (value) =>
@@ -122,9 +123,28 @@ export function Welcome({ account: a, onGuest }) {
   )
 }
 
+function BrowserHelp() {
+  const [copy, setCopy] = useState('Copy CodeLens link')
+  const link = location.origin + '/'
+  return (
+    <div className="accountNotice" role="status">
+      Open this page in Safari or Chrome to sign in with Google. Use the app’s menu or copy the link.
+      <button className="lowKey" type="button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(link)
+          setCopy('Link copied')
+        } catch {
+          setCopy(link)
+        }
+      }}>{copy}</button>
+    </div>
+  )
+}
+
 function Login({ a, onGuest }) {
   return (
     <>
+      {embeddedBrowser(navigator.userAgent) ? <BrowserHelp /> : (
       <button className="googleSign" disabled={!a.info.config || !!a.busy} onClick={a.login}>
         <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
           <path
@@ -143,6 +163,7 @@ function Login({ a, onGuest }) {
         </svg>
         Continue with Google
       </button>
+      )}
       {onGuest && <button className="lowKey" onClick={onGuest} disabled={!!a.busy}>
         Skip for now <ArrowRight />
       </button>}

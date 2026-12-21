@@ -2,6 +2,35 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { handle } from '../server/service.js'
+import { canSaveLogin, embeddedBrowser, loginConfig, mobileLogin } from '../src/googleLogin.js'
+
+test('only the approved CodeLens origin uses its own Firebase auth helper', () => {
+  const config = { projectId: 'codelens-90b57', authDomain: 'codelens-90b57.firebaseapp.com' }
+  const origin = 'https://code-lens-vert-alpha.vercel.app'
+  assert.equal(loginConfig(config, origin).authDomain, new URL(origin).host)
+  for (const other of [origin + '.example.org', 'https://preview.vercel.app', 'http://localhost:3000'])
+    assert.equal(loginConfig(config, other), config)
+  assert.equal(loginConfig({ ...config, projectId: 'other' }, origin).authDomain, config.authDomain)
+})
+
+test('mobile Google login stays in one tab and recognizes social webviews', () => {
+  for (const userAgent of ['iPhone CriOS/132 Mobile', 'iPad Safari', 'Android Chrome Mobile'])
+    assert.equal(mobileLogin({ userAgent }), true)
+  assert.equal(mobileLogin({ userAgent: 'Macintosh', maxTouchPoints: 5 }), true)
+  assert.equal(mobileLogin({ userAgent: 'Macintosh', maxTouchPoints: 0 }), false)
+  assert.equal(embeddedBrowser('iPhone CriOS/132.0 Mobile Safari/604.1'), false)
+  for (const agent of ['iPhone Instagram 350', 'iPhone [FBAN/FBIOS]', 'Android; wv)'])
+    assert.equal(embeddedBrowser(agent), true)
+})
+
+test('failed storage access stops sign-in before leaving CodeLens', () => {
+  assert.equal(canSaveLogin({ get sessionStorage() { throw new Error('disabled') } }), false)
+  const items = new Map()
+  const sessionStorage = { setItem: items.set.bind(items), getItem: items.get.bind(items), removeItem: items.delete.bind(items) }
+  assert.equal(canSaveLogin({ sessionStorage }), true)
+  assert.equal(items.size, 0)
+  assert.equal(canSaveLogin({ sessionStorage: { ...sessionStorage, setItem() {} } }), false)
+})
 
 test('the Vercel entry point starts when CommonJS cannot require ESM', () => {
   // Vercel failed while loading jwks-rsa 4 and its ESM-only jose dependency.

@@ -14,6 +14,8 @@ Import **sathwik-0910/codeLens** at [Vercel](https://vercel.com/new) and choose 
 4. Under Firestore Database, create the default database in production mode. In Rules, paste the contents of [firestore.rules](firestore.rules) and publish. This file denies direct client reads and writes for the entire database. Use it only for the dedicated CodeLens project. The authenticated server uses the Admin SDK.
 5. In Project settings, open Service accounts and [generate a private key](https://firebase.google.com/docs/admin/setup). Store the file securely outside this repository.
 
+Production uses [Firebase’s same-origin auth proxy](https://firebase.google.com/docs/auth/web/redirect-best-practices#proxy-requests) for the Google callback. Keep `https://code-lens-vert-alpha.vercel.app/__/auth/handler` in the Google web client's authorized redirect URIs alongside the Firebase callback. When moving domains, register the new callback first, authorize the Firebase domain, and update the exact origin in `src/googleLogin.js`. Keep the Vercel rewrite pointed at the matching Firebase project. Preview deployments use the original Firebase popup flow.
+
 Open the CodeLens project on Vercel. Under Settings → [Environment Variables](https://vercel.com/docs/environment-variables), add these values. Use the appropriate environment for each deployment. Redeploy after changes.
 
 | Variable | Value |

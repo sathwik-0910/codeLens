@@ -20,7 +20,9 @@ export async function testBundle() {
       const user={uid:'buyer',email:'buyer@example.invalid',displayName:'Example',getIdToken:async()=>'fixture'}
       const auth={currentUser:localStorage.getItem('signed')?user:null}
       let changed
-      export const getAuth=()=>auth
+      export const getAuth=(app)=>{auth.app=app;return auth}
+      export const getRedirectResult=async()=>null
+      export const signInWithRedirect=async()=>{throw new Error('Unexpected redirect in local tests')}
       export const onAuthStateChanged=(auth,fn)=>{changed=fn;fn(auth.currentUser);return ()=>{}}
       export class GoogleAuthProvider{setCustomParameters(){}}
       export async function signInWithPopup(){localStorage.setItem('signed','1');auth.currentUser=user;changed(user);return {user}}

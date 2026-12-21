@@ -1,9 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { initializeApp } from 'firebase/app'
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth'
+import {
+  getAuth, getRedirectResult, onAuthStateChanged, GoogleAuthProvider,
+  signInWithPopup, signInWithRedirect, signOut,
+} from 'firebase/auth'
+import { canSaveLogin, loginConfig, mobileLogin } from './googleLogin'
 import { plans } from '../shared/plans.js'
 
 let auth
+const storageHelp = 'This browser could not save your sign-in. Open CodeLens directly in a regular Safari or Chrome tab and try again.'
 async function call(action, data = {}, user = auth?.currentUser) {
   const headers = {}
   const isPublic = action === 'public'
@@ -80,7 +85,19 @@ export function useAccount() {
           setReady(true)
           return
         }
-        auth ??= getAuth(initializeApp(data.config))
+        const config = loginConfig(data.config, location.origin)
+        auth ??= getAuth(initializeApp(config))
+        if (config.authDomain === location.host && canSaveLogin(window)) {
+          // The auth listener restores the signed-in user. Consume redirect errors
+          // separately so a cancelled return never prevents guest access.
+          getRedirectResult(auth).catch((error) => {
+            if (!done && !auth.currentUser) {
+              setMessage(error.code === 'auth/web-storage-unsupported' ? storageHelp :
+                'Google sign-in was interrupted. Start again here and stay in this tab.')
+              setPage('profile')
+            }
+          })
+        }
         off = onAuthStateChanged(auth, (current) => {
           if (done) return
           generation.current++
@@ -158,10 +175,19 @@ export function useAccount() {
   }
   function login() {
     return task('Signing in…', async () => {
+      if (!canSaveLogin(window)) throw new Error(storageHelp)
       const provider = new GoogleAuthProvider()
       provider.setCustomParameters({ prompt: 'select_account' })
-      const signed = await signInWithPopup(auth, provider)
-      await refresh(signed.user)
+      const sameSite = auth.app.options.authDomain === location.host
+      if (sameSite && mobileLogin(navigator)) return signInWithRedirect(auth, provider)
+      try {
+        await signInWithPopup(auth, provider)
+      } catch (error) {
+        if (sameSite && error.code === 'auth/popup-blocked') return signInWithRedirect(auth, provider)
+        if (error.code === 'auth/web-storage-unsupported') throw new Error(storageHelp)
+        if (error.code === 'auth/popup-closed-by-user') throw new Error('The Google window closed. You can sign in again.')
+        throw error
+      }
     })
   }
   async function verify(orderId) {
