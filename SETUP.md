@@ -1,6 +1,6 @@
 # Launch CodeLens
 
-The editor and free Java and C++ runner work immediately. Google sign-in and owner access use Firebase. You can enable manual UPI review or configure Cashfree separately. A Firebase project is the workspace that holds sign-ins and the private database.
+The editor and free Java, C++, C and Python runner work immediately. Google sign-in and owner access use Firebase. You can enable manual UPI review or configure Cashfree separately. A Firebase project is the workspace that holds sign-ins and the private database.
 
 ## 1. Get the website address
 

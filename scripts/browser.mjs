@@ -89,6 +89,11 @@ try {
   assert.deepEqual(await page.locator('.planPreview .offerPrice strong').allTextContents(), ['₹9', '₹49'])
   await shot('preview')
   await button('Dismiss offer').click()
+  for (const lang of ['c', 'python']) {
+    await select('Language', lang)
+    assert.equal((await exec()).trim(), '4\n11\n13\n22\n27')
+    assert.equal(await text('.step'), 'Step 0 / 0')
+  }
   await select('Language','cpp')
   assert.equal((await exec()).trim(), '4\n11\n13\n22\n27')
   assert.equal(await text('.step'), 'Step 0 / 0')
@@ -111,6 +116,36 @@ try {
   await button('Close history').click()
   await page.locator('.historyDialog').waitFor({ state: 'detached', timeout: 4000 })
   assert.match(await text('.expires'), /Expires/)
+  for (const lang of ['c', 'python']) {
+    await select('Language', lang)
+    const c = lang === 'c'
+    const file = c ? 'main.c' : 'main.py'
+    assert.equal((await exec('Debug')).trim(), '4\n11\n13\n22\n27')
+    assert.equal(await text('.step'), c ? 'Step 1 / 19' : 'Step 1 / 18')
+    assert.equal(await page.locator('.cell').count(), 5)
+    await button('Last step').click()
+    await shot(lang)
+    await edit(c ? '#include <stdio.h>\nint main(void){int n;scanf("%d",&n);printf("%d",n*3);}'
+      : 'n = int(input())\nprint(n*4)')
+    await page.locator('#stdin').fill(c ? '14' : '11')
+    assert.equal((await exec('Debug')).trim(), c ? '42' : '44')
+    const saved = page.waitForEvent('download')
+    await button('Download ' + (c ? 'C' : 'Python') + ' file').click()
+    assert.equal((await saved).suggestedFilename(), file)
+    await edit(c ? 'int main(){oops;}' : 'print(1/0)')
+    assert.ok((await exec()).includes(file + ':1'))
+    await edit(c ? 'int main(){for(;;){}}' : 'while True:\n    pass')
+    await button('Run').click()
+    await button('Stop').click()
+    await page.getByText('Execution stopped.', {exact:false}).first().waitFor({timeout:5000})
+    await button('Code history').click()
+    assert.equal(await page.locator('.historyEntry').count(), 3)
+    await button('Close history').click()
+    await page.locator('.historyDialog').waitFor({state:'detached',timeout:4000})
+  }
+  await select('Language', 'c')
+  assert.equal(await page.locator('#stdin').inputValue(), '14')
+  assert.match(await text('.cm-content'), /for\(;;\)/)
   await select('Language','cpp')
   await exec('Debug')
   assert.equal(await text('.step'), 'Step 1 / 19')

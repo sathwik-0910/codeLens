@@ -23,6 +23,7 @@ import {
 import { suggestions } from './completions'
 import { cpp } from '@codemirror/lang-cpp'
 import { java } from '@codemirror/lang-java'
+import { languages } from '../shared/languages.js'
 import { tags } from '@lezer/highlight'
 
 const colors = HighlightStyle.define([
@@ -64,6 +65,7 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
     handles = useRef()
   handles.current = { onChange, onJump }
   useLayoutEffect(() => {
+    const syntax = new Compartment()
     const cm = new EditorView({
       parent: host.current,
       state: EditorState.create({
@@ -78,7 +80,7 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
             },
           }),
           history(),
-          language === 'cpp' ? cpp() : java(),
+          syntax.of(language === 'python' ? [] : language === 'java' ? java() : cpp()),
           autocompletion({
             override: [suggestions(language)],
             activateOnTypingDelay: 100,
@@ -97,7 +99,7 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
           syntaxHighlighting(colors),
           EditorView.theme({}, { dark: true }),
           editable.of(EditorState.readOnly.of(false)),
-          EditorView.contentAttributes.of({ 'aria-label': language === 'cpp' ? 'C++ source code' : 'Java source code', spellcheck: 'false' }),
+          EditorView.contentAttributes.of({ 'aria-label': languages[language].name + ' source code', spellcheck: 'false' }),
           keymap.of([{ key: 'Tab', run: acceptCompletion }, ...closeBracketsKeymap,
             ...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.updateListener.of((u) => {
@@ -107,7 +109,15 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
       }),
     })
     view.current = cm
-    return () => cm.destroy()
+    if (language === 'python') {
+      import('@codemirror/lang-python').then(({ python }) => {
+        if (view.current === cm) cm.dispatch({ effects: syntax.reconfigure(python()) })
+      }).catch(() => { /* Editing and execution still work if highlighting is offline. */ })
+    }
+    return () => {
+      view.current = null
+      cm.destroy()
+    }
   }, [])
   useLayoutEffect(() => {
     const cm = view.current

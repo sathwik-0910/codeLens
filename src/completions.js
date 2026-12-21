@@ -49,6 +49,23 @@ const cpp = [
   template('foreach', 'range loop', 'for (const auto& #{item} : #{values}) {\n\t#{0}\n}'),
   ...words('auto constexpr delete namespace nullptr operator sizeof struct template typename using unsigned virtual std'),
 ]
+const c = [
+  ...shared.filter(o => o.type === 'snippet'),
+  template('main', 'C entry point', 'int main(void) {\n\t#{0}\n\treturn 0;\n}'),
+  template('printf', 'print', 'printf("#{%d}\\n", #{value});'),
+  template('scanf', 'read input', 'scanf("#{%d}", &#{value});'),
+  ...words('auto bool break case char const continue default do double else enum false float int long return short signed sizeof static struct switch true typedef union unsigned void volatile NULL size_t'),
+  ...methods('malloc calloc realloc free strlen strcmp strcpy memcpy memset puts fgets getchar() sqrt pow'),
+]
+const python = [
+  template('for', 'iterate', 'for #{item} in #{values}:\n\t#{0}'),
+  template('while', 'loop', 'while #{condition}:\n\t#{0}'),
+  template('if', 'condition', 'if #{condition}:\n\t#{0}'),
+  template('def', 'function', 'def #{name}(#{args}):\n\t#{0}'),
+  ...words('and as assert async await break class continue del elif else except False finally from global import in is lambda None nonlocal not or pass raise return True try with yield'),
+  ...methods('print input() int float str bool list dict tuple set range len sum max min sorted zip map filter enumerate reversed abs round open isinstance'),
+]
+const pythonMethods = methods('append extend insert pop remove clear() sort() reverse() split() strip() join items() keys() values() get update add popleft()')
 const members = {
   System: [...words('out in err', 'property'), ...methods('currentTimeMillis() nanoTime() exit')],
   'System.out': output, 'System.err': output,
@@ -100,7 +117,8 @@ function receiverOptions(receiver, prefix, isCpp) {
 
 export function suggestions(language) {
   const isCpp = language === 'cpp'
-  const base = [...shared.filter(o => o.label !== (isCpp ? 'boolean' : 'bool')), ...(isCpp ? cpp : java)]
+  const base = language === 'python' ? python : language === 'c' ? c
+    : [...shared.filter(o => o.label !== (isCpp ? 'boolean' : 'bool')), ...(isCpp ? cpp : java)]
   return context => {
     const { state, pos, explicit } = context
     if (state.readOnly) return null
@@ -114,7 +132,8 @@ export function suggestions(language) {
     if (!explicit && !word.text && !receiver) return null
     let options
     if (receiver) {
-      options = isCpp && receiver[1] === 'std' && receiver[2] === '::'
+      options = language === 'python' ? pythonMethods : language === 'c' ? undefined
+        : isCpp && receiver[1] === 'std' && receiver[2] === '::'
         ? standard : receiverOptions(receiver[1], prefix, isCpp)
     }
     if (!options) {
@@ -125,7 +144,7 @@ export function suggestions(language) {
       const seen = new Set(options.map(o => o.label))
       tree.iterate({
         enter(node) {
-          if (node.from === word.from || !/^(Definition|Identifier|FieldIdentifier|TypeIdentifier)$/.test(node.name)) return
+          if (node.from === word.from || !/^(Definition|Identifier|FieldIdentifier|TypeIdentifier|VariableName|PropertyName)$/.test(node.name)) return
           const label = state.sliceDoc(node.from, node.to)
           if (seen.has(label) || label.length > 70) return
           seen.add(label)

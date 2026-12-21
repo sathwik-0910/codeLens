@@ -1,29 +1,38 @@
 import { instrument, decode } from './instrument.js'
+import { languages } from '../../shared/languages.js'
 
-let cppWorker
-function runCpp(source, input, token, recorder, onStatus) {
-  onStatus(cppWorker ? 'Compiling C++' : 'Loading C++')
-  cppWorker ??= new Worker(new URL('./cpp.worker.js', import.meta.url), { type: 'module' })
+let worker, loaded
+function runWorker(language, source, input, token, recorder, onStatus) {
+  const name = languages[language].name
+  if (loaded !== language) {
+    worker?.terminate()
+    worker = null
+    loaded = language
+  }
+  onStatus((worker ? 'Starting ' : 'Loading ') + name)
+  if (!worker) worker = language === 'python'
+    ? new Worker(new URL('./python.worker.js', import.meta.url), { type: 'module' })
+    : new Worker(new URL('./cpp.worker.js', import.meta.url), { type: 'module' })
   return new Promise((resolve, reject) => {
     function fail(message) {
       clearTimeout(timer)
-      cppWorker.terminate()
-      cppWorker = null
+      worker.terminate()
+      worker = null
       cancelPending = null
       reject(new Error(message))
     }
-    const timer = setTimeout(() => fail('C++ timed out. Check your connection and loops.'), 60000)
+    const timer = setTimeout(() => fail(name + ' timed out. Check your connection and loops.'), 60000)
     cancelPending = () => fail('Execution stopped.')
-    cppWorker.onerror = () => fail('C++ did not load. Reload the page to retry.')
-    cppWorker.onmessage = ({ data }) => {
+    worker.onerror = () => fail(name + ' did not load. Reload the page to retry.')
+    worker.onmessage = ({ data }) => {
       if (data.status) return onStatus(data.status)
       if (data.error) return fail(data.error)
       clearTimeout(timer)
       cancelPending = null
-      cppWorker.onmessage = cppWorker.onerror = null
+      worker.onmessage = worker.onerror = null
       resolve(data.result)
     }
-    cppWorker.postMessage({ source, input, token, recorder })
+    worker.postMessage({ language, source, input, token, recorder })
   })
 }
 
@@ -39,7 +48,13 @@ export async function run(source, input, onStatus, mode = 'plain', recorder, lan
     throw new Error('Limit code and input to 50,000 characters each.')
   if (mode !== 'plain' && !recorder) throw new Error('Sign in to unlock visual debugging.')
   const token = '@@codelens' + crypto.randomUUID() + '@@'
-  if (language === 'cpp') return runCpp(source, input, token, mode === 'plain' ? null : recorder, onStatus)
+  if (language !== 'java') {
+    runtime?.destroy()
+    runtime = null
+    return runWorker(language, source, input, token, mode === 'plain' ? null : recorder, onStatus)
+  }
+  worker?.terminate()
+  worker = null
   const { debug, plain, mainClass, sites } = instrument(source, recorder, token)
   if (!window.JavaWasm) throw new Error('Java did not load. Reload the page to retry.')
   const controller = new AbortController()

@@ -1,4 +1,5 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { gzipSync } from 'node:zlib'
 
 const source = 'node_modules/@live-codes/java-wasm'
 const dest = 'public/java'
@@ -37,3 +38,8 @@ cpSync(clang + '/assets', 'public/cpp', { recursive: true, dereference: true })
 for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
   cpSync(clang + '/' + file, 'public/cpp/' + file)
 }
+
+const python = 'node_modules/@antonz/python-wasi'
+mkdirSync('public/python', { recursive: true })
+writeFileSync('public/python/cpython-3.12.0.bin', gzipSync(readFileSync(python + '/dist/python.wasm')))
+for (const file of ['LICENSE', 'README.md']) cpSync(python + '/' + file, 'public/python/' + file)

@@ -107,7 +107,17 @@ try {
   await page.keyboard.type('cou')
   await choose('cout', 'Tab')
   assert.equal((await locate('.cm-content').innerText()).trim(), 'std::cout << ;')
-  console.log('Java and C++ completions, snippet insertion, identifiers and comments passed')
+  await page.getByLabel('Language').selectOption('c')
+  await edit('#include <stdio.h>\nint main(void) {\n    ')
+  await page.keyboard.type('prin')
+  await choose('printf','Tab')
+  assert.ok((await locate('.cm-content').innerText()).includes('printf("%d\\n", value);'))
+  await page.getByLabel('Language').selectOption('python')
+  await edit('values = []\nvalues')
+  await page.keyboard.type('.appe')
+  await choose('append','Tab')
+  assert.match(await locate('.cm-content').innerText(), /values\.append\(\)/)
+  console.log('Completions, snippet insertion, identifiers and comments passed')
 
   for (const width of [820, 781, 768, 390, 320]) {
     await page.setViewportSize({width, height:800})

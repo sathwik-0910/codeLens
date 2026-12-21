@@ -1,7 +1,7 @@
 {
   "name": "codelens",
   "version": "1.0.0",
-  "description": "Explore Java and C++ programs one step at a time in your browser.",
+  "description": "Explore Java, C++, C and Python programs one step at a time in your browser.",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "dev": "vite",
@@ -18,10 +18,13 @@
   "type": "module",
   "private": true,
   "dependencies": {
+    "@antonz/python-wasi": "3.12.0",
+    "@bjorn3/browser_wasi_shim": "0.4.2",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-cpp": "6.0.3",
     "@codemirror/lang-java": "^6.0.3",
+    "@codemirror/lang-python": "6.2.1",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",

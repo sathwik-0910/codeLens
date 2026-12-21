@@ -1,3 +1,4 @@
+import { languageId, languages } from '../shared/languages.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getAuth } from 'firebase-admin/auth'
@@ -34,7 +35,7 @@ function setup() {
     upi: manualConfig(env),
     manualSelected: env.PAYMENT_PROVIDER === 'manual',
     ...cashfreeConfig(env),
-    recorder: (language) => readFileSync(process.cwd() + '/src/debug/Recorder.' + (language === 'cpp' ? 'hpp' : 'java'), 'utf8'),
+    recorder: (language) => readFileSync(process.cwd() + '/src/debug/Recorder.' + languages[languageId(language)].recorder, 'utf8'),
   }
 }
 export default {

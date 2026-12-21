@@ -105,7 +105,7 @@ export default function HistoryDialog({ language, storageKey, signedIn, onClose,
                 ref={search}
                 value={query}
                 type="search"
-                placeholder="Search by class name or code"
+                placeholder="Search by file name or code"
                 aria-label="Search code history"
                 onChange={(e) => {
                   setQuery(e.target.value)

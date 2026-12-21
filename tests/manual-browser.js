@@ -58,7 +58,7 @@ export async function testManual(browser, url) {
     await page.goto(url)
     await tap(page, 'Continue with Google')
     await tap(page, 'My account')
-    await seen(page, admin ? 'Owner access' : 'Free · Java and C++ runner')
+    await seen(page, admin ? 'Owner access' : 'Free · Run all four languages')
   }
   assert.equal(await buyer.getByText('Payment approvals').count(), 0)
   assert.equal(await buyer.getByText('View registered users').count(), 0)

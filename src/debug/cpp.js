@@ -9,28 +9,74 @@ function children(node) {
 
 // Use syntax nodes for probe placement. Every expression in the original
 // program still runs once, including a loop's final false check.
-export function instrumentCpp(source, recorder, token) {
+export function instrumentCpp(source, recorder, token, c = false) {
   const edits = new Map(), sites = []
+  const structs = new Map(), globals = new Map()
   const text = n => source.slice(n.from, n.to)
+  // Resolve links only between known, live objects. A pointer to any other
+  // allocation is displayed as an address and never dereferenced by a probe.
+  function rememberStruct(node) {
+    const spec = node.getChild('StructSpecifier') || node
+    const fields = spec.getChild('FieldDeclarationList')
+    if (!fields) return
+    const keys = []
+    for (const field of fields.getChildren('FieldDeclaration')) {
+      if (/\bvolatile\b|:/.test(text(field))) continue
+      for (const part of children(field)) {
+        const key = part.name === 'FieldIdentifier' ? part : part.name === 'PointerDeclarator' && part.getChild('FieldIdentifier')
+        if (key && /^[a-zA-Z_]\w*$/.test(text(key))) keys.push(text(key))
+      }
+    }
+    const tag = spec.getChild('TypeIdentifier')
+    if (tag) structs.set('struct ' + text(tag), keys)
+    if (node.name === 'TypeDefinition' && node.getChild('TypeIdentifier'))
+      structs.set(text(node.getChild('TypeIdentifier')), keys)
+  }
   function insert(pos, code) { edits.set(pos, (edits.get(pos) || '') + code) }
   function declare(node, env) {
     const parts = children(node)
-    const type = parts.find(p => /Type$|TypeIdentifier$|^auto$/.test(p.name))
+    const type = parts.find(p => /Type$|TypeIdentifier$|^auto$/.test(p.name) || (c && p.name === 'StructSpecifier'))
     if (!type) return
     for (const part of parts) {
-      if (!/^(?:InitDeclarator|Identifier|ReferenceDeclarator|ArrayDeclarator)$/.test(part.name)) continue
-      const name = text(part).match(/^[&\s]*([a-zA-Z_]\w*)/)?.[1]
+      if (!/^(?:InitDeclarator|Identifier|ReferenceDeclarator|ArrayDeclarator)$/.test(part.name) &&
+          !(c && part.name === 'PointerDeclarator')) continue
+      const name = text(part).match(/^[*&\s]*([a-zA-Z_]\w*)/)?.[1]
       if (!name) continue
       // Avoid inspecting uninitialized primitive storage.
       const ready = part.name === 'InitDeclarator' || node.name === 'ParameterDeclaration' ||
         (/^(?:TemplateType|QualifiedIdentifier)$/.test(type.name) || /^(?:std::)?string$/.test(text(type)))
-      const dimensions = text(part).slice(name.length).match(/^(?:\s*\[[^\]]*\])+/)?.[0] || ''
-      env.set(name, { type: text(type) + dimensions, ready })
+      const dimensions = text(part).slice(text(part).indexOf(name) + name.length).match(/^(?:\s*\[[^\]]*\])+/)?.[0] || ''
+      const pointer = c && (text(part).startsWith('*') || (dimensions && node.name === 'ParameterDeclaration'))
+      const rank = c && !pointer ? (dimensions.match(/\[/g) || []).length : 0
+      if (c && /\b(?:volatile|register)\b/.test(text(node))) continue
+      const fields = c && !pointer && !rank && structs.get(text(type))
+      env.set(name, { type: text(type) + (pointer ? '*' : dimensions), rank, fields,
+        ready: ready || rank > 0 || !!fields || env === globals })
     }
+  }
+  function cValue(expr, rank) {
+    if (!rank) return '__cl_scalar(' + expr + ');'
+    const i = '__cl_i' + rank, n = '__cl_n' + rank
+    return '{size_t '+n+'=sizeof('+expr+')/sizeof(('+expr+')[0]);__cl_write("[%zu",'+n+');'+
+      'for(size_t '+i+'=0;'+i+'<'+n+' && '+i+'<100 && __cl_budget>0;'+i+'++){'+
+      '__cl_budget--;__cl_write(",");'+cValue(expr+'['+i+']', rank-1)+'}__cl_write("]");}'
+  }
+  function cProbe(id, action) {
+    const values = sites[id].names.map(([key, v]) => {
+      if (!v.fields) return cValue(key, v.rank)
+      return '__cl_write("[\\"0x%lx\\"", (unsigned long)&'+key+');' +
+        v.fields.map(field => '__cl_write(",");'+cValue(key+'.'+field, 0)).join('') + '__cl_write("]");'
+    }).join('__cl_write(",");')
+    return 'if(__cl_begin('+id+','+action+')){'+values+'__cl_end();}'
   }
   function visit(node, env, scope, prefix = '') {
     const parts = children(node)
     function argumentsAt(loc, phase) {
+      if (c && /\b(?:s|f)?scanf\s*\(/.test(text(loc))) {
+        for (const [, key] of text(loc).matchAll(/&\s*(\w+)/g)) {
+          if (env.has(key)) env.set(key, { ...env.get(key), ready: true })
+        }
+      }
       const vars = [...env].filter(([,v]) => v.ready).slice(-40)
       const id = sites.push({ line: source.slice(0,loc.from).split('\n').length,
         code: text(loc), scope, phase, names: vars }) - 1
@@ -38,11 +84,17 @@ export function instrumentCpp(source, recorder, token) {
     }
     function probe(action, phase) {
       const [id, args] = argumentsAt(node, phase)
+      if (c) return cProbe(id, JSON.stringify(action))
       return '::cl_trace::step('+id+',"'+action+'"'+args+');'
     }
     function condition(expr, phase) {
       if (!expr || expr.name === 'Declaration') return
       const [id, args] = argumentsAt(expr, phase)
+      if (c) {
+        insert(expr.from, '({ int __cl_result=!!(')
+        insert(expr.to, ');'+cProbe(id, '__cl_result?"true":"false"')+'__cl_result; })')
+        return
+      }
       insert(expr.from, '::cl_trace::test(static_cast<bool>((')
       insert(expr.to, ')),'+id+args+')')
     }
@@ -56,6 +108,12 @@ export function instrumentCpp(source, recorder, token) {
       }
     }
     switch (node.name) {
+      case 'SwitchStatement':
+        if (c) body(parts.at(-1))
+        break
+      case 'CaseStatement':
+        if (c) for (const child of parts) visit(child, env, scope)
+        break
       case 'CompoundStatement':
         insert(node.from + 1, prefix)
         for (const child of parts) visit(child, env, scope)
@@ -117,18 +175,23 @@ export function instrumentCpp(source, recorder, token) {
     }
   }
   parser.parse(source).iterate({enter(n) {
+    if (c && n.node.parent?.name === 'Program') {
+      if (n.name === 'StructSpecifier' || n.name === 'TypeDefinition') rememberStruct(n.node)
+      if (n.name === 'Declaration') declare(n.node, globals)
+    }
     if (n.name !== 'FunctionDefinition') return
     const fn = n.node.getChild('FunctionDeclarator')
     const block = n.node.getChild('CompoundStatement')
     if (!block || !fn || /\bconst(eval|expr)\b/.test(source.slice(n.from,fn.from))) return false
     const name = text(fn.firstChild)
-    const vars = new Map()
+    const vars = new Map(globals)
     for (const param of fn.getChild('ParameterList')?.getChildren('ParameterDeclaration') || [])
       declare(param, vars)
-    let prefix = '::cl_trace::Frame cl_frame_guard('+JSON.stringify(name)+');'
+    let prefix = c ? 'int __cl_guard __attribute__((cleanup(__cl_leave)))=__cl_enter('+JSON.stringify(name)+');'
+      : '::cl_trace::Frame cl_frame_guard('+JSON.stringify(name)+');'
     if (name !== 'main') {
       const id = sites.push({line:source.slice(0,fn.from).split('\n').length, code:text(fn), names:[...vars]})-1
-      prefix += '::cl_trace::step('+id+',"call"'+[...vars.keys()].map(k=>','+k).join('')+');'
+      prefix += c ? cProbe(id, '"call"') : '::cl_trace::step('+id+',"call"'+[...vars.keys()].map(k=>','+k).join('')+');'
     }
     visit(block,vars,[],prefix)
     return false
@@ -138,7 +201,7 @@ export function instrumentCpp(source, recorder, token) {
     code += source.slice(cursor,at) + edit
     cursor = at
   }
-  return { sites, code: recorder.replaceAll('__SW_TOKEN__',token)+'\n#line 1 "main.cpp"\n'+code+source.slice(cursor) }
+  return { sites, code: recorder.replaceAll('__SW_TOKEN__',token)+'\n#line 1 "main.'+(c?'c':'cpp')+'"\n'+code+source.slice(cursor) }
 }
 
 export function decodeCpp(stream, token, sites) {
@@ -162,7 +225,19 @@ export function decodeCpp(stream, token, sites) {
         if (kind === 'stack') elements.reverse()
         return heap.push([kind,type,elements.map(x=>value(x,'array')),size])-1
       }
-      const vars = names.map(([name,{type}],i) => ({name,type,value:value(values[i],type)}))
+      const addresses = new Map()
+      names.forEach(([,v],i) => {
+        if (v.fields) addresses.set(values[i][0], heap.push(['object',v.type,[],v.fields.length])-1)
+      })
+      const vars = names.map(([name,{type,fields}],i) => {
+        const raw = values[i]
+        if (fields) {
+          const index = addresses.get(raw[0])
+          fields.forEach((key,j) => heap[index][2].push(key, addresses.get(raw[j+1]) ?? raw[j+1]))
+          return {name,type,value:index}
+        }
+        return {name,type,value:addresses.get(raw) ?? value(raw,type)}
+      })
       frames.push({...location,action,calls,vars,heap,outputLength:output.length})
     }
     output += piece.slice(end+1)

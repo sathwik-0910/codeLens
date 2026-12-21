@@ -366,19 +366,19 @@ export function explain(source, frame, prior, output, priorStep = prior) {
     }
   }
   const operation = code.match(
-    /([\w$]+)\.(push|pop|offer|poll|add|addFirst|addLast|removeFirst|removeLast|put)\s*\(/,
+    /([\w$]+)\.(push|pop|offer|poll|append|popleft|add|addFirst|addLast|removeFirst|removeLast|put)\s*\(/,
   )
   if (operation) {
     const [, name, op] = operation
     const current = obj(frame, vars.find((v) => v.name === name)?.value)
     const before = obj(prior, prior?.vars.find((v) => v.name === name)?.value)
     if (current) {
-      if (op === 'push' && current.size <= current.items.length)
+      if ((op === 'push' || (op === 'append' && current.kind === 'stack')) && current.size <= current.items.length)
         return 'Pushed ' + label(frame, current.items.at(-1)) + ' onto ' + name + '.'
       if (op === 'pop' && before)
         return 'Popped ' + label(prior, before.items.at(-1)) + ' from ' + name + '.'
-      if (op === 'offer') return 'Added an item to the back of ' + name + '.'
-      if (op === 'poll') return 'Removed the front item from ' + name + '.'
+      if (op === 'offer' || op === 'append') return 'Added an item to the back of ' + name + '.'
+      if (op === 'poll' || op === 'popleft') return 'Removed the front item from ' + name + '.'
       return (
         'Updated ' +
         name +

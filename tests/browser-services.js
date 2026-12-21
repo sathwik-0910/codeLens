@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { languageId, languages } from '../shared/languages.js'
 import { build } from 'vite'
 // Test-only Firebase identity shim, injected by this test's separate Vite build.
 // It is never part of the production app or its server.
@@ -57,7 +58,7 @@ export async function stubAccount(page, sandbox = false) {
         subscription: paid ? { plan: 'max', start: now, end: now + 900000 } : null,
       })
     if (action === 'debug' && paid)
-      return send({ recorder: readFileSync('src/debug/Recorder.' + (req.postDataJSON().language === 'cpp' ? 'hpp' : 'java'), 'utf8') })
+      return send({ recorder: readFileSync('src/debug/Recorder.' + languages[languageId(req.postDataJSON().language)].recorder, 'utf8') })
     if (action === 'order' && req.postDataJSON().plan === 'max' &&
         (sandbox ? !req.postDataJSON().phone : req.postDataJSON().phone === '9999999999'))
       return send({ id: 'order_demo', amount: 4900, mode: sandbox ? 'sandbox' : 'production', sessionId: 'session_demo', plan: 'max' })

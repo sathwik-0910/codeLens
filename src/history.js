@@ -1,3 +1,4 @@
+import { languageId, languages } from '../shared/languages.js'
 // Code and standard input stay in the current browser profile.
 export const historyLimit = 30
 export function historyKey(uid) {
@@ -25,7 +26,8 @@ export function remember(items, entry) {
 }
 
 export function programName(source, language) {
-  if (language === 'cpp') return 'main.cpp'
+  const file = languages[languageId(language)].file
+  if (file) return file
   const name =
     source.match(
       /\b(?:public\s+)(?:(?:abstract|final)\s+)?(?:class|interface|record|enum)\s+([\w$]+)/,

@@ -110,7 +110,7 @@ export function Welcome({ account: a, onGuest }) {
         </div>
         <div className="entry">
           <h1 id="welcomeTitle">{a.ready ? 'Sign in to CodeLens' : 'Opening CodeLens'}</h1>
-          <p>Run Java and C++ for free. Sign in to access your plan on any device.</p>
+          <p>Run Java, C++, C and Python for free. Sign in to access your plan on any device.</p>
           {!a.ready ? <div role="status">Checking your session…</div> : (
             <>
               <Login a={a} onGuest={onGuest} />
@@ -169,7 +169,7 @@ function Login({ a, onGuest }) {
       </button>}
       {a.info.failed ? (
         <div className="accountNotice" role="alert">
-          The sign-in service did not load. You can still run Java and C++ for free.
+          The sign-in service did not load. You can still run Java, C++, C and Python for free.
           <button className="lowKey" onClick={() => window.location.reload()}>
             Reload and retry
           </button>
@@ -177,7 +177,7 @@ function Login({ a, onGuest }) {
       ) : (
         a.info.config === null && (
           <p className="accountNotice">
-            Sign-in is unavailable until Firebase is connected. You can still run Java and C++ for free.
+            Sign-in is unavailable until Firebase is connected. You can still run Java, C++, C and Python for free.
           </p>
         )
       )}
@@ -213,7 +213,7 @@ function Pricing({ a }) {
       {!scanning && (
         <>
           <p>
-            Step through Java and C++ line by line. Replay loops and see how your data changes.
+            Step through Java, C++, C and Python line by line. Replay loops and see how your data changes.
           </p>
           <div className="priceGrid" role="group" aria-label="Choose a plan">
             {Object.entries(plans).map(([id, p]) => (
@@ -357,7 +357,7 @@ export function AccountDialog({ account: a }) {
                 ? 'Owner access'
                 : sub
                   ? plans[sub.plan].name + ' · Expires ' + date(sub.end)
-                  : 'Free · Java and C++ runner'}
+                  : 'Free · Run all four languages'}
             </p>
             {a.session?.admin && (
               <button className="payBtn" onClick={() => a.show('payments')}>

@@ -1,3 +1,4 @@
+import { languageId, languages } from '../shared/languages.js'
 export const REPORT_EMAIL = 'mailforsathwik@gmail.com'
 const urlLimit = 1800
 
@@ -18,7 +19,7 @@ function fitBody(body, limit) {
 }
 
 export function reportLinks(details, snapshot, page) {
-  const language = snapshot?.language === 'cpp' ? 'C++' : 'Java'
+  const language = languages[languageId(snapshot?.language)].name
   const subject = 'CodeLens ' + language + ' Bug Report'
   const lines = [
     'Bug description',

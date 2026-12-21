@@ -1,3 +1,4 @@
+import { languageId, languages } from '../shared/languages.js'
 import React, { useEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -36,7 +37,7 @@ import './style.css'
 import Editor from './Editor'
 import Splitter from './Splitter'
 import HistoryDialog from './HistoryDialog'
-import { historyKey, saveExecution } from './history'
+import { historyKey, programName, saveExecution } from './history'
 import { useAccount } from './account.js'
 import { AccountButtons, AccountDialog, PlanPreview, Welcome } from './Account.jsx'
 import Diagram, { StepCue } from './Diagram'
@@ -113,7 +114,7 @@ function Help({ close }) {
         </header>
         <p>
           <b>History</b> saves your last 30 distinct runs and their input in this browser. Search by
-          class name or code, preview a version, and choose <b>Restore code</b> to edit it again. Avoid
+          file name or code, preview a version, and choose <b>Restore code</b> to edit it again. Avoid
           entering secrets on shared devices.
         </p>
         <p>
@@ -126,7 +127,7 @@ function Help({ close }) {
           Press <b>Esc</b> to dismiss. Suggestions use only the current file and built-in examples.
         </p>
         <p>
-          For C++ use one file with <code>int main()</code> and enter standard input below. For Java, write statements directly, or use one file with a{' '}
+          For Python use a single script with input() and print(). For C and C++ use one file with <code>int main()</code> and enter standard input below. For Java, write statements directly, or use one file with a{' '}
           <code>public static void main(String[] args)</code> method. Enter values for{' '}
           <code>System.in</code> below the editor. Use spaces or new lines between numbers.
         </p>
@@ -157,14 +158,16 @@ function Help({ close }) {
         <p className="muted">
           Code and input stay in this browser unless you include them in a report. Drafts are saved
           locally when storage is available. Java uses javac and TeaVM with a subset of the JDK.
-          C++ uses Clang and downloads about 29 MB on first run. Use a recent browser with WasmGC.
-          Traces hold up to 800 steps. Java has a 20-second timeout and C++ has 60 seconds.
+          C and C++ use Clang (about 29 MB). Python uses CPython 3.12 (about 12 MB) with a subset
+          of the standard library. Each runtime downloads on first use. Use a recent browser with WasmGC.
+          Traces hold up to 800 steps. Java has a 20-second timeout and the other languages have 60 seconds.
         </p>
         <a href="/java/THIRD-PARTY-NOTICES.md" target="_blank" rel="noreferrer">
           Java notices ↗
         </a>{' · '}
+        <a href="/python/README.md" target="_blank" rel="noreferrer">Python notices ↗</a>{' · '}
         <a href="/cpp/THIRD-PARTY-NOTICES.md" target="_blank" rel="noreferrer">
-          C++ notices ↗
+          C and C++ notices ↗
         </a>
       </article>
     </dialog>
@@ -332,20 +335,42 @@ int main() {
 }`,
   input: '',
 }
+const starters = {
+  java: javaStarter, cpp: cppStarter,
+  c: {
+    source: `#include <stdio.h>
+
+int main(void) {
+    int values[] = {4, 7, 2, 9, 5};
+    int sum = 0;
+    for (int i = 0; i < 5; ++i) {
+        sum += values[i];
+        printf("%d\\n", sum);
+    }
+    return 0;
+}`, input: '',
+  },
+  python: {
+    source: `values = [4, 7, 2, 9, 5]
+total = 0
+for value in values:
+    total += value
+    print(total)`, input: '',
+  },
+}
+const suffix = language => language === 'java' ? '' : '.' + language
 function loadDraft(language) {
-  return language === 'cpp'
-    ? read('program.cpp', cppStarter)
-    : read('program', read(read('example', 'stack'), { source: javaStarter.source, input: javaStarter.input }))
+  const fallback = language === 'java' ? read(read('example', 'stack'), javaStarter) : starters[language]
+  return read('program' + suffix(language), { source: fallback.source, input: fallback.input })
 }
 
 function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
-  const [language, setLanguage] = useState(() => read('language', 'java') === 'cpp' ? 'cpp' : 'java')
-  const cpp = language === 'cpp'
-  const starter = cpp ? cppStarter : javaStarter
+  const [language, setLanguage] = useState(() => languageId(read('language', 'java')))
+  const starter = starters[language]
   const [draft, setDraft] = useState(() => loadDraft(language))
   const { source, input } = draft
   const [historyOpen, setHistoryOpen] = useState(false)
-  const storageKey = historyKey(account.user?.uid) + (cpp ? '.cpp' : '')
+  const storageKey = historyKey(account.user?.uid) + suffix(language)
   const baseline = starter
   const original = baseline?.source === source && baseline?.input === input
   const [recording, setTrace] = useState(null)
@@ -374,7 +399,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const [confirming, setConfirming] = useState(false)
   const outputEl = useRef()
   const inputEl = useRef()
-  const hint = useMemo(() => cpp ? { label: 'stdin' } : inputHint(source), [source, cpp])
+  const hint = useMemo(() => language === 'java' ? inputHint(source) : { label: 'stdin' }, [source, language])
   const visits = useMemo(() => timeline(trace?.frames ?? []), [trace])
   const memory = useMemo(() => planMemory(trace?.frames ?? []), [trace])[index]
   const follow = useMemo(() => {
@@ -392,10 +417,9 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const output = trace?.output ?? ''
   const from = prior?.outputLength ?? 0,
     to = frame?.outputLength ?? 0
-  const error = cpp ? trace?.error : inputError(trace?.error, hint, input)
-  const problemLine = Number(error?.match(/\.(?:java|cpp):(\d+)/)?.[1])
-  const file = cpp ? 'main.cpp' :
-    (source.match(/\bpublic\s+(?:(?:final|abstract)\s+)?class\s+(\w+)/)?.[1] || 'Main') + '.java'
+  const error = language === 'java' ? inputError(trace?.error, hint, input) : trace?.error
+  const problemLine = Number(error?.match(/\.(?:java|cpp|c|py):(\d+)/)?.[1])
+  const file = programName(source, language)
   const note = explain(source, frame, memory?.previous, output, prior)
   const printed = to > from && from < output.length
   function update(values) {
@@ -405,7 +429,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     setTrace(null)
     setIndex(0)
     setConfirming(false)
-    save(cpp ? 'program.cpp' : 'program', next)
+    save('program' + suffix(language), next)
   }
   function changeLanguage(next) {
     if (busy || next === language) return
@@ -466,7 +490,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
       if (recorder) result.uid = account.user.uid
       setIndex(0)
       setTrace(result)
-      if (inputError(result.error, hint, input) !== result.error) inputEl.current?.focus()
+      if ((language === 'java' && inputError(result.error, hint, input) !== result.error) || (language === 'python' && result.error?.includes('EOFError'))) inputEl.current?.focus()
     } catch (e) {
       setTrace({ frames: [], output: '', error: e.message || 'Could not run the program in this browser.' })
     } finally {
@@ -610,8 +634,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
           <div className="bar file">
             <select className="langSwitch" aria-label="Language" value={language}
               disabled={!!busy} onChange={e => changeLanguage(e.target.value)}>
-              <option value="java">Java</option>
-              <option value="cpp">C++</option>
+              {Object.entries(languages).map(([id, lang]) => <option key={id} value={id}>{lang.name}</option>)}
             </select>
             <strong>{file}</strong>
             <div className="spacer" />
@@ -654,7 +677,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
                 >
                   <RotateCcw />
                 </Tool>
-                <Tool title={cpp ? 'Download C++ file' : 'Download Java file'} onClick={download}>
+                <Tool title={'Download ' + languages[language].name + ' file'} onClick={download}>
                   <Download />
                 </Tool>
               </>
@@ -734,7 +757,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
                         {trace
                           ? 'Program finished without printing anything.'
                           : hint && !input.trim()
-                            ? 'Enter input and press Run.'
+                            ? 'Add input if needed, then press Run.'
                             : 'Run the program to see its output.'}
                       </span>
                     )
@@ -791,7 +814,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
                 </div>
                 <strong>Watch each line run</strong>
                 <p>
-                  Run Java and C++ for free. Step through loops and watch each value change with Pro or Max.
+                  Run Java, C++, C and Python for free. Step through loops and watch each value change with Pro or Max.
                 </p>
                 <button className="payBtn" onClick={() => account.show('plans')}>
                   View plans
