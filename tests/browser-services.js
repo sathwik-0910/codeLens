@@ -3,8 +3,7 @@ import { languageId, languages } from '../shared/languages.js'
 import { build } from 'vite'
 // Test-only Firebase identity shim, injected by this test's separate Vite build.
 // It is never part of the production app or its server.
-export async function testBundle() {
-  const outDir = 'node_modules/.cache/browser-test'
+export async function testBundle(outDir = 'node_modules/.cache/browser-test') {
   await build({
     logLevel: 'error',
     build: { outDir, emptyOutDir: true },
@@ -57,7 +56,7 @@ export async function stubAccount(page, sandbox = false) {
         sandbox,
         subscription: paid ? { plan: 'max', start: now, end: now + 900000 } : null,
       })
-    if (action === 'debug' && paid)
+    if (action === 'debug' && (paid || sandbox))
       return send({ recorder: readFileSync('src/debug/Recorder.' + languages[languageId(req.postDataJSON().language)].recorder, 'utf8') })
     if (action === 'order' && req.postDataJSON().plan === 'max' &&
         (sandbox ? !req.postDataJSON().phone : req.postDataJSON().phone === '9999999999'))

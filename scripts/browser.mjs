@@ -1,5 +1,6 @@
 import { testManual } from '../tests/manual-browser.js'
 import { testInstagram } from '../tests/instagram-browser.js'
+import { testWeb } from '../tests/web-browser.js'
 import { chromium } from 'playwright-core'
 import { readFileSync } from 'node:fs'
 import { preview } from 'vite'
@@ -50,6 +51,7 @@ try {
     return message
   }
   await testInstagram(browser, outDir)
+  await testWeb(browser, server.resolvedUrls.local[0])
   await testManual(browser, server.resolvedUrls.local[0])
   const tester = await browser.newPage({ viewport: { width: 390, height: 844 } })
   await stubAccount(tester, true)

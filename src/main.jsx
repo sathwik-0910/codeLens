@@ -48,6 +48,9 @@ import { timeline, inputHint, inputError } from './debug/timeline'
 import Loops from './Loops'
 import { prepare, prepareCpp, run, stop } from './debug/runner'
 import { array as javaStarter } from './samples.json'
+import { webStarter } from './webStarter'
+import './web.css'
+const WebPreview = React.lazy(() => import('./WebPreview'))
 
 // Fetch the editor alongside sign-in. Mount it as soon as the module resolves,
 // without adding a Suspense transition delay to fast guest visits.
@@ -116,6 +119,11 @@ function Help({ close }) {
             <X />
           </Tool>
         </header>
+        <p>
+          <b>HTML, CSS and JavaScript</b> share one page. Edit any file for a live preview.
+          Choose <b>Debug JS</b> to step through script.js. In the debugger, open <b>Page</b> and
+          interact with your page to record more steps. Use local code and inline assets, as the preview blocks network requests.
+        </p>
         <p>
           <b>History</b> saves your last 30 distinct runs and their input in this browser. Search by
           file name or code, preview a version, and choose <b>Restore code</b> to edit it again. Avoid
@@ -340,6 +348,7 @@ int main() {
   input: '',
 }
 const starters = {
+  ...Object.fromEntries(Object.entries(webStarter).map(([key, source]) => [key, { source, input: '' }])),
   java: javaStarter, cpp: cppStarter,
   c: {
     source: `#include <stdio.h>
@@ -373,7 +382,13 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const Editor = editor?.default
   useEffect(() => { editorModule.then(setEditor) }, [])
   const [language, setLanguage] = useState(() => languageId(read('language', 'java')))
+  const web = languages[language].web
+  const [files, setFiles] = useState(() => Object.fromEntries(Object.keys(webStarter).map(key => [key, loadDraft(key).source])))
+  const [webRun, setWebRun] = useState(0)
+  const [webDebug, setWebDebug] = useState(null)
+  const debugging = !!(web && webDebug && account.active && webDebug.uid === account.user?.uid)
   useEffect(() => {
+    if (web) return
     const network = navigator.connection
     if (network?.saveData || /2g/.test(network?.effectiveType)) return
     const timer = setTimeout(() => {
@@ -425,7 +440,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const [confirming, setConfirming] = useState(false)
   const outputEl = useRef()
   const inputEl = useRef()
-  const hint = useMemo(() => language === 'java' ? inputHint(source) : { label: 'stdin' }, [source, language])
+  const hint = useMemo(() => web ? null : language === 'java' ? inputHint(source) : { label: 'stdin' }, [source, language])
   const visits = useMemo(() => timeline(trace?.frames ?? []), [trace])
   const memory = useMemo(() => planMemory(trace?.frames ?? []), [trace])[index]
   const follow = useMemo(() => {
@@ -444,15 +459,19 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const from = prior?.outputLength ?? 0,
     to = frame?.outputLength ?? 0
   const error = language === 'java' ? inputError(trace?.error, hint, input) : trace?.error
-  const problemLine = Number(error?.match(/\.(?:java|cpp|c|py):(\d+)/)?.[1])
+  const problemLine = (!web || language === 'javascript') && Number(error?.match(/\.(?:java|cpp|c|py|js):(\d+)/)?.[1])
   const file = programName(source, language)
   const note = explain(source, frame, memory?.previous, output, prior)
   const printed = to > from && from < output.length
   function update(values) {
     const next = { ...draft, ...values }
+    if (web) {
+      setFiles(current => ({ ...current, [language]: next.source }))
+      setWebDebug(null)
+    }
     setDraft(next)
     setPlaying(false)
-    setTrace(null)
+    if (!web || webDebug) setTrace(null)
     setIndex(0)
     setConfirming(false)
     save('program' + suffix(language), next)
@@ -461,10 +480,12 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     if (busy || next === language) return
     save('language', next)
     setLanguage(next)
-    setDraft(loadDraft(next))
+    setDraft(languages[next].web ? { source: files[next], input: '' } : loadDraft(next))
     setRevision(x => x + 1)
     setPlaying(false)
-    setTrace(null)
+    if (!web || !languages[next].web || webDebug) setTrace(null)
+    setWebDebug(null)
+    setExpanded('')
     setIndex(0)
     setConfirming(false)
     setSelected('')
@@ -473,10 +494,19 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   function restore(program = { source: starter.source, input: starter.input }) {
     update(program)
     setRevision((x) => x + 1)
+    if (web) setWebRun(n => n + 1)
     setTrace(null)
     setIndex(0)
     setSelected('')
     setPanel('vars')
+  }
+  function resetWeb(blank) {
+    const project = blank ? { html: '', css: '', javascript: '' } : webStarter
+    for (const key of Object.keys(project)) {
+      save('program' + suffix(key), { source: project[key], input: '' })
+    }
+    setFiles(project)
+    restore({ source: project[language], input: '' })
   }
   function jump(i) {
     if (!count || busy) return
@@ -499,6 +529,29 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     }
     const remember = (failed) =>
       saveExecution(storageKey, { source, input, mode, time: Date.now(), failed })
+    if (web) {
+      setIndex(0)
+      if (mode === 'debug') {
+        if (language !== 'javascript') changeLanguage('javascript')
+        setBusy('Starting JavaScript debugger')
+        try {
+          const recorder = await account.recorder('javascript')
+          setWebDebug({ uid: account.user.uid, recorder })
+          setPanel('vars')
+          saveExecution(historyKey(account.user.uid) + '.javascript',
+            { source: files.javascript, input: '', mode, time: Date.now(), failed: false })
+        } catch (e) {
+          setTrace({ output: '', frames: [], error: e.message })
+          return
+        } finally { setBusy('') }
+      } else {
+        setWebDebug(null)
+        remember(!!error)
+      }
+      setTrace(null)
+      setWebRun(n => n + 1)
+      return
+    }
     if (mode === 'debug' && count && !error) {
       remember(false)
       setIndex(0)
@@ -601,7 +654,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     count,
   }
   return (
-    <main>
+    <main className={web ? 'webWorkspace' + (debugging ? ' tracingWeb' : '') : ''}>
       <header className="topbar">
         <div className="brand">
           <span className="loopLogo"><img src="/codenloop.jpg" alt="Codenloop" /></span>
@@ -632,7 +685,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
           <CircleHelp />
         </Tool>
         <span className="divide hideSmall" />
-        {busy ? (
+        {busy && !web ? (
           <button className="stop" onClick={() => { stopped.current = true; stop() }}>
             <Square fill="currentColor" size={13} /> Stop
           </button>
@@ -640,15 +693,17 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
           <>
             <button
               className="debug primary"
-              title="Start at Step 1 (Ctrl+Shift+Enter)"
+              disabled={!!busy}
+              title={web ? 'Debug script.js from Step 1 (Ctrl+Shift+Enter)' : 'Start at Step 1 (Ctrl+Shift+Enter)'}
               onClick={() => execute('debug')}
             >
               <Bug />
-              Debug
+              {web && language !== 'javascript' ? 'Debug JS' : 'Debug'}
             </button>
             <button
               className="run"
-              title={account.active ? 'Run and pause at Step 1 (Ctrl+Enter)' : 'Run (Ctrl+Enter)'}
+              disabled={!!busy}
+              title={web ? 'Run web project (Ctrl+Enter)' : account.active ? 'Run and pause at Step 1 (Ctrl+Enter)' : 'Run (Ctrl+Enter)'}
               onClick={() => execute('run')}
             >
               <Play fill="currentColor" size={14} />
@@ -666,7 +721,14 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
             </select>
             <strong>{file}</strong>
             <div className="spacer" />
-            {confirming ? (
+            {confirming && web ? (
+              <div className="resetWeb">
+                <span>All files</span>
+                <button className="mini" onClick={() => resetWeb(true)}>Clear all</button>
+                <button className="mini" onClick={() => resetWeb(false)}>Example</button>
+                <Tool title="Keep changes" onClick={() => setConfirming(false)}><X /></Tool>
+              </div>
+            ) : confirming ? (
               <>
                 <span className="caption">Discard changes?</span>
                 <button className="mini" onClick={() => restore()}>
@@ -699,8 +761,8 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
                 </Tool>
                 <span className="divide" />
                 <Tool
-                  title="Restore starter program"
-                  disabled={original || !!busy}
+                  title={web ? 'Clear web project or load example' : 'Restore starter program'}
+                  disabled={(!web && original) || !!busy}
                   onClick={() => setConfirming(true)}
                 >
                   <RotateCcw />
@@ -711,6 +773,13 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               </>
             )}
           </div>
+          {web && <nav className="webTabs" aria-label="Web files">
+            {Object.keys(webStarter).map(key => <button key={key} disabled={!!busy}
+              aria-pressed={language === key} onClick={() => changeLanguage(key)}>
+              <b aria-hidden="true">{key === 'html' ? '</>' : key === 'css' ? '#' : 'JS'}</b>
+              {languages[key].file}
+            </button>)}
+          </nav>}
           {Editor ? (
             <Editor
               key={revision}
@@ -731,12 +800,12 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
           <div className={'consoleGrid' + (hint ? ' withInput' : '')}>
             <div className="bar consoleBar">
               <Terminal />
-              <strong>Output</strong>
+              <strong>{web ? 'Console' : 'Output'}</strong>
               <div className="spacer" />
               {trace && !error && (
                 <span className="status">
                   <i className="dot" />
-                  Complete
+                  {web ? 'Live' : 'Complete'}
                 </span>
               )}
               <Tool title="Copy output" onClick={copy} disabled={!output && !error}>
@@ -788,7 +857,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
                   ) : (
                     !error && (
                       <span className="muted">
-                        {trace
+                        {web ? 'Messages from console.log() appear here.' : trace
                           ? 'Program finished without printing anything.'
                           : hint && !input.trim()
                             ? 'Add input if needed, then press Run.'
@@ -808,10 +877,19 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
           </div>
         </section>
         <Splitter name="columns" />
-        <section className="rightPanel">
+        <section className={'rightPanel' + (web ? debugging ? ' webTrace' : ' webLive' : '')}>
+          {web && <React.Suspense fallback={<div className="muted">Opening preview…</div>}>
+            <WebPreview project={files} recorder={debugging ? webDebug.recorder : null} revision={webRun}
+              onResult={result => setTrace(debugging ? { ...result, uid: webDebug.uid } : result)}
+              frameIndex={panel === 'page' ? index : -1} debugging={debugging}
+              expanded={reset} expand={() => setExpanded(reset ? '' : 'visual')}
+              rerun={() => execute(debugging ? 'debug' : 'run')} />
+          </React.Suspense>}
+          {(!web || debugging) && <>
           <div className="bar vizBar">
             <Box />
             <strong>Visualizer</strong>
+            {debugging && <button className="mini" onClick={() => execute('run')}>Live preview</button>}
             <div className="spacer" />
             {variable && (
               <span className="detected">
@@ -848,7 +926,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
                 </div>
                 <strong>Watch each line run</strong>
                 <p>
-                  Run Java, C++, C and Python for free. Step through loops and watch each value change with Pro or Max.
+                  Run code for free. Step through loops and watch each value change with Pro or Max.
                 </p>
                 <button className="payBtn" onClick={() => account.show('plans')}>
                   View plans
@@ -884,6 +962,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
           </div>
           <Splitter name="visual" />
           <div className="bar tabs">
+            {debugging && <button aria-pressed={panel === 'page'} onClick={() => setPanel('page')}>Page</button>}
             <button aria-pressed={panel === 'vars'} onClick={() => setPanel('vars')}>
               <ListTree />
               Variables
@@ -894,7 +973,10 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               {frame && <span className="count">{frame.calls.length}</span>}
             </button>
           </div>
-          <div className="inspector">
+          <div className="inspector" hidden={debugging && panel === 'page'}>
+            {frame?.queue?.length > 0 && <div className="waitingCalls">
+              <strong>Waiting</strong>{frame.queue.map((task, i) => <span key={i}>{task}</span>)}
+            </div>}
             {panel === 'vars' ? (
               frame?.vars.length ? (
                 <table>
@@ -946,9 +1028,10 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               <p className="muted">No active calls.</p>
             )}
           </div>
+          </>}
         </section>
       </div>
-      <footer>
+      {(!web || debugging) && <footer>
         <div className="transport">
           <Tool title="First step" disabled={!active || !index} onClick={() => jump(0)}>
             <ChevronsLeft />
@@ -994,7 +1077,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
             </option>
           ))}
         </Select>
-      </footer>
+      </footer>}
       {historyOpen && (
         <HistoryDialog
           key={storageKey}

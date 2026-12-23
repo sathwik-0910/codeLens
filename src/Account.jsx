@@ -110,7 +110,7 @@ export function Welcome({ account: a, onGuest }) {
         </div>
         <div className="entry">
           <h1 id="welcomeTitle">Sign in to CodeLens</h1>
-          <p>Run Java, C++, C and Python for free. Sign in to access your plan on any device.</p>
+          <p>Run Java, C++, C and Python or build with HTML, CSS and JavaScript for free. Sign in to use your plan on any device.</p>
           <Login a={a} onGuest={onGuest} />
           {(a.busy || a.message) && <div role="status">{a.busy || a.message}</div>}
         </div>
@@ -171,7 +171,7 @@ function Login({ a, onGuest }) {
       </button>}
       {embedded ? null : !a.ready ? <div role="status">Checking your session…</div> : a.info.failed ? (
         <div className="accountNotice" role="alert">
-          The sign-in service did not load. You can still run Java, C++, C and Python for free.
+          The sign-in service did not load. You can still run code and preview web pages for free.
           <button className="lowKey" onClick={() => window.location.reload()}>
             Reload and retry
           </button>
@@ -179,7 +179,7 @@ function Login({ a, onGuest }) {
       ) : (
         a.info.config === null && (
           <p className="accountNotice">
-            Sign-in is unavailable until Firebase is connected. You can still run Java, C++, C and Python for free.
+            Sign-in is unavailable until Firebase is connected. You can still run code and preview web pages for free.
           </p>
         )
       )}
@@ -215,7 +215,7 @@ function Pricing({ a }) {
       {!scanning && (
         <>
           <p>
-            Step through Java, C++, C and Python line by line. Replay loops and see how your data changes.
+            Step through Java, C++, C, Python and JavaScript line by line. Replay loops and see how your data changes.
           </p>
           <div className="priceGrid" role="group" aria-label="Choose a plan">
             {Object.entries(plans).map(([id, p]) => (
@@ -359,7 +359,7 @@ export function AccountDialog({ account: a }) {
                 ? 'Owner access'
                 : sub
                   ? plans[sub.plan].name + ' · Expires ' + date(sub.end)
-                  : 'Free · Run all four languages'}
+                  : 'Free · Run code and preview web pages'}
             </p>
             {a.session?.admin && (
               <button className="payBtn" onClick={() => a.show('payments')}>

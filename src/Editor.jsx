@@ -27,6 +27,9 @@ import { languages } from '../shared/languages.js'
 import { tags } from '@lezer/highlight'
 
 const colors = HighlightStyle.define([
+  { tag: [tags.tagName, tags.angleBracket], color: 'var(--tan)' },
+  { tag: [tags.attributeName, tags.propertyName], color: 'var(--accent)' },
+  { tag: tags.attributeValue, color: 'var(--sage)' },
   { tag: [tags.keyword, tags.modifier, tags.controlKeyword], color: 'var(--lavender)', fontWeight: '600' },
   { tag: [tags.typeName, tags.className, tags.standard(tags.name)], color: 'var(--accent)' },
   {
@@ -80,9 +83,9 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
             },
           }),
           history(),
-          syntax.of(language === 'python' ? [] : language === 'java' ? java() : cpp()),
+          syntax.of(languages[language].web || language === 'python' ? [] : language === 'java' ? java() : cpp()),
           autocompletion({
-            override: [suggestions(language)],
+            ...(languages[language].web ? {} : { override: [suggestions(language)] }),
             activateOnTypingDelay: 100,
             maxRenderedOptions: 24,
             interactionDelay: 40,
@@ -109,9 +112,15 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
       }),
     })
     view.current = cm
-    if (language === 'python') {
-      import('@codemirror/lang-python').then(({ python }) => {
-        if (view.current === cm) cm.dispatch({ effects: syntax.reconfigure(python()) })
+    const modules = {
+      python: () => import('@codemirror/lang-python'),
+      html: () => import('@codemirror/lang-html'),
+      css: () => import('@codemirror/lang-css'),
+      javascript: () => import('@codemirror/lang-javascript'),
+    }
+    if (modules[language]) {
+      modules[language]().then(module => {
+        if (view.current === cm) cm.dispatch({ effects: syntax.reconfigure(module[language]()) })
       }).catch(() => { /* Editing and execution still work if highlighting is offline. */ })
     }
     return () => {

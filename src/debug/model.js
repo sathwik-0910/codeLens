@@ -151,7 +151,7 @@ export function activeIndex(frame, v, prior) {
       frame.vars.filter((item) => obj(frame, item.value)?.kind === 'array').length === 1) &&
     (frame.code.match(/[\w$]+/g) ?? [])
       .map((name) =>
-        frame.vars.find((item) => item.name === name && /^(?:int|long|short|var)$/.test(item.type)),
+        frame.vars.find((item) => item.name === name && /^(?:int|long|short|var|number)$/.test(item.type)),
       )
       .find(Boolean)
   const before = obj(prior, prior?.vars.find((item) => item.name === v.name)?.value)
@@ -289,6 +289,7 @@ function calculation(code, prior, result) {
 
 export function explain(source, frame, prior, output, priorStep = prior) {
   if (!frame) return 'Run or debug your code to inspect its values.'
+  if (frame.note) return frame.note
   const { action, line, vars } = frame
   const code = frame.code || source.split('\n')[line - 1]?.trim() || ''
   if (action === 'true' || action === 'false') {
@@ -299,7 +300,7 @@ export function explain(source, frame, prior, output, priorStep = prior) {
     }
     const check = code.replace(/[\w$]+(?:\.length)?/g, (name) => values.get(name) ?? name)
     return (
-      check.replace(/\s*(<=|>=|==|!=|<|>)\s*/g, ' $1 ') +
+      check.replace(/\s*(===|!==|<=|>=|==|!=|<|>)\s*/g, ' $1 ') +
       ' → ' +
       action +
       (frame.phase ? (action === 'false' ? ' · the loop ends' : ' · run the loop body') : '')
@@ -394,7 +395,7 @@ export function explain(source, frame, prior, output, priorStep = prior) {
     const before = prior?.vars.find((v) => v.name === name)
     const data = obj(frame, value)
     if (!data) {
-      const math = calculation(code, prior, value)
+      const math = changes[0].type === 'string' ? null : calculation(code, prior, value)
       if (math) return math + '. Store ' + value + ' in ' + name + '.'
       if (!before) return 'Create a box named ' + name + ' and put ' + value + ' in it.'
       return 'Change ' + name + ' from ' + summary(prior, before.value) + ' to ' + value + '.'
