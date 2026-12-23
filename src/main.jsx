@@ -48,7 +48,7 @@ import { timeline, inputHint, inputError } from './debug/timeline'
 import Loops from './Loops'
 import { prepare, prepareCpp, run, stop } from './debug/runner'
 import { array as javaStarter } from './samples.json'
-import { webStarter } from './webStarter'
+import { blankWeb, editWebProject, loadWebProject, webStarter } from './webStarter'
 import './web.css'
 const WebPreview = React.lazy(() => import('./WebPreview'))
 
@@ -383,7 +383,8 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   useEffect(() => { editorModule.then(setEditor) }, [])
   const [language, setLanguage] = useState(() => languageId(read('language', 'java')))
   const web = languages[language].web
-  const [files, setFiles] = useState(() => Object.fromEntries(Object.keys(webStarter).map(key => [key, loadDraft(key).source])))
+  const [files, setFiles] = useState(() => loadWebProject(read('webProject', null),
+    Object.fromEntries(Object.keys(webStarter).map(key => [key, read('program' + suffix(key), null)]))))
   const [webRun, setWebRun] = useState(0)
   const [webDebug, setWebDebug] = useState(null)
   const debugging = !!(web && webDebug && account.active && webDebug.uid === account.user?.uid)
@@ -397,7 +398,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     return () => clearTimeout(timer)
   }, [language])
   const starter = starters[language]
-  const [draft, setDraft] = useState(() => loadDraft(language))
+  const [draft, setDraft] = useState(() => web ? { source: files[language], input: '' } : loadDraft(language))
   const { source, input } = draft
   const [historyOpen, setHistoryOpen] = useState(false)
   const storageKey = historyKey(account.user?.uid) + suffix(language)
@@ -463,10 +464,14 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const file = programName(source, language)
   const note = explain(source, frame, memory?.previous, output, prior)
   const printed = to > from && from < output.length
-  function update(values) {
+  function update(values, replacing = false, project = null) {
     const next = { ...draft, ...values }
     if (web) {
-      setFiles(current => ({ ...current, [language]: next.source }))
+      const changedFiles = project || editWebProject(files, language, next.source, replacing)
+      setFiles(changedFiles)
+      save('webProject', changedFiles)
+      const reruns = changedFiles.javascript !== files.javascript || changedFiles.html !== files.html
+      if (reruns && (replacing || !next.source.trim())) setTrace(null)
       setWebDebug(null)
     }
     setDraft(next)
@@ -474,7 +479,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     if (!web || webDebug) setTrace(null)
     setIndex(0)
     setConfirming(false)
-    save('program' + suffix(language), next)
+    if (!web) save('program' + suffix(language), next)
   }
   function changeLanguage(next) {
     if (busy || next === language) return
@@ -491,8 +496,8 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     setSelected('')
     setPanel('vars')
   }
-  function restore(program = { source: starter.source, input: starter.input }) {
-    update(program)
+  function restore(program = { source: starter.source, input: starter.input }, project = null) {
+    update(program, true, project)
     setRevision((x) => x + 1)
     if (web) setWebRun(n => n + 1)
     setTrace(null)
@@ -501,12 +506,8 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     setPanel('vars')
   }
   function resetWeb(blank) {
-    const project = blank ? { html: '', css: '', javascript: '' } : webStarter
-    for (const key of Object.keys(project)) {
-      save('program' + suffix(key), { source: project[key], input: '' })
-    }
-    setFiles(project)
-    restore({ source: project[language], input: '' })
+    const project = blank ? blankWeb : webStarter
+    restore({ source: project[language], input: '' }, project)
   }
   function jump(i) {
     if (!count || busy) return
@@ -787,7 +788,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               source={source}
               line={frame?.line || problemLine}
               busy={!!busy}
-              onChange={(source) => update({ source })}
+              onChange={(source, replacing) => update({ source }, replacing)}
               onJump={goToLine}
               fontSize={fontSize}
             />

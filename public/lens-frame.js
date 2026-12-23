@@ -33,9 +33,15 @@
     }
     function fail(err) {
       const line = err?.stack?.match(/script\.js:(\d+):/)
-      const message = String(err?.message || err).slice(0, 1200)
+      let message = String(err?.message || err).slice(0, 1200)
+      if (err?.name === 'ReferenceError' && /require is not defined|Can't find variable: require/.test(message)) {
+        message = 'This preview runs browser JavaScript. Node.js require() needs a Node.js runtime. Use browser APIs or remove the import.'
+      }
       const offset = 2 + (script?.before ? script.before.split('\n').length : 0)
-      error = (line ? 'script.js:' + Math.max(1, Number(line[1]) - offset) + ' · ' : '') + message
+      const row = line ? Number(line[1]) - offset : null
+      const inline = script?.before && (!script.code.trim() || (row !== null && row <= 0))
+      const file = inline ? 'index.html (inline script)' : 'script.js' + (row > 0 ? ':' + row : '')
+      error = file + ' · ' + message
       update()
     }
     window.addEventListener('error', e => fail(e.error || e.message))

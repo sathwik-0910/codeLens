@@ -23,16 +23,20 @@ function compile(project, recorder) {
     }
   }
   const payload = { html: tpl.innerHTML, css: project.css, recorder }
+  if (!project.javascript.trim() && !inline.length && !handlers.length) return payload
+  let inlineScript = false
   try {
     const script = instrument(project.javascript, !!recorder)
     if (inline.length || handlers.length) {
+      inlineScript = true
       const extra = instrument([...handlers, ...inline].join('\n;\n'))
       script.before = extra.code
       script.extraHook = extra.hook
     }
     payload.script = script
   } catch (err) {
-    payload.error = (err.loc ? 'script.js:' + err.loc.line + ' · ' : '') + err.message
+    const file = inlineScript ? 'index.html (inline script)' : 'script.js' + (err.loc ? ':' + err.loc.line : '')
+    payload.error = file + ' · ' + err.message
   }
   return payload
 }
@@ -41,7 +45,7 @@ const shell = '<!doctype html><html><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1">' +
   '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\' \'unsafe-eval\'; ' +
   'style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; font-src data:; form-action \'none\'; base-uri \'none\'">' +
-  '<script src="/lens-frame.js"></script></head><body></body></html>'
+  '<script src="/lens-frame.js?v=2"></script></head><body></body></html>'
 
 const devices = [[0, 'Responsive', Monitor], [768, 'Tablet', Tablet], [390, 'Phone', Smartphone]]
 

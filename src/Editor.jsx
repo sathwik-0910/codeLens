@@ -106,7 +106,14 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
           keymap.of([{ key: 'Tab', run: acceptCompletion }, ...closeBracketsKeymap,
             ...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) handles.current.onChange(u.state.doc.toString())
+            if (!u.docChanged) return
+            let replacing = false
+            if (languages[language].web && u.startState.doc.length) {
+              u.changes.iterChangedRanges((from, to) => {
+                if (from === 0 && to === u.startState.doc.length) replacing = true
+              })
+            }
+            handles.current.onChange(u.state.doc.toString(), replacing)
           }),
         ],
       }),

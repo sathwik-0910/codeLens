@@ -1,3 +1,26 @@
+export const blankWeb = { html: '', css: '', javascript: '' }
+
+const keys = Object.keys(blankWeb)
+
+export function loadWebProject(project, legacy) {
+  if (project && keys.every(key => typeof project[key] === 'string')) return project
+  // Older versions saved only the edited tabs. An empty saved draft is a
+  // deliberate edit too. Do not refill missing tabs with the study tracker.
+  const saved = keys.filter(key => typeof legacy[key]?.source === 'string' && legacy[key].source !== webStarter[key])
+  if (!saved.length) return webStarter
+  return { ...blankWeb, ...Object.fromEntries(saved.map(key => [key, legacy[key].source])) }
+}
+
+export function editWebProject(files, key, source, replacing) {
+  const next = { ...files, [key]: source }
+  if ((!source.trim() || replacing) && source !== files[key]) {
+    for (const other of keys) {
+      if (other !== key && files[other] === webStarter[other]) next[other] = ''
+    }
+  }
+  return next
+}
+
 export const webStarter = {
   html: `<main class="card">
   <span>WEEKLY GOAL</span>

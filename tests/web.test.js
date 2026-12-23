@@ -2,9 +2,25 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { instrument } from '../src/instrument.js'
+import { blankWeb, editWebProject, loadWebProject, webStarter } from '../src/webStarter.js'
 import { planMemory } from '../src/debug/layout.js'
 import { timeline } from '../src/debug/timeline.js'
 import { diagramKind, explain } from '../src/debug/model.js'
+
+test('an untouched example appears only until the user clears or replaces it', () => {
+  assert.equal(loadWebProject(null, {}), webStarter)
+  for (const key of Object.keys(webStarter)) {
+    assert.deepEqual(editWebProject(webStarter, key, ''), blankWeb)
+    assert.deepEqual(editWebProject(webStarter, key, 'new code', true), { ...blankWeb, [key]: 'new code' })
+    assert.deepEqual(loadWebProject(null, { [key]: { source: '' } }), blankWeb)
+    assert.deepEqual(loadWebProject(null, { [key]: { source: 'edited' } }), { ...blankWeb, [key]: 'edited' })
+  }
+  const custom = editWebProject(webStarter, 'html', '<h1>My page</h1>', false)
+  assert.equal(custom.css, webStarter.css)
+  const cleared = editWebProject(custom, 'javascript', '')
+  assert.deepEqual(cleared, { ...blankWeb, html: custom.html })
+  assert.deepEqual(loadWebProject(cleared, { javascript: { source: webStarter.javascript } }), cleared)
+})
 
 const source = readFileSync(new URL('../src/debug/Recorder.js', import.meta.url), 'utf8')
 class Observer {
