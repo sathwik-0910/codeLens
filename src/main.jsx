@@ -387,8 +387,10 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     Object.fromEntries(Object.keys(webStarter).map(key => [key, read('program' + suffix(key), null)]))))
   const [webRun, setWebRun] = useState(0)
   const [webDebug, setWebDebug] = useState(null)
-  const recordingWeb = !!(web && webDebug && account.active && webDebug.uid === account.user?.uid)
-  const debugging = recordingWeb && !webDebug.preview
+  const recordingWeb = !!(web && webDebug?.recorder && account.active && webDebug.uid === account.user?.uid)
+  const [busy, setBusy] = useState('')
+  const startingJS = web && busy === 'Starting JavaScript debugger'
+  const debugging = startingJS || (recordingWeb && !webDebug.preview)
   useEffect(() => {
     if (web) return
     const network = navigator.connection
@@ -418,7 +420,6 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     }
   }, [account.active, account.user?.uid])
   const [index, setIndex] = useState(0)
-  const [busy, setBusy] = useState('')
   const cppRecorder = useRef(null)
   useEffect(() => {
     const network = navigator.connection
@@ -441,6 +442,13 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const [copied, setCopied] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const outputEl = useRef()
+  const stageEl = useRef()
+  useEffect(() => {
+    // On phones the editor and console sit above the diagram. Leave room
+    // for the sticky playback controls without scrolling on every edit.
+    if (debugging && matchMedia('(max-width: 780px)').matches)
+      stageEl.current?.scrollIntoView({ block: 'nearest' })
+  }, [debugging])
   const inputEl = useRef()
   const hint = useMemo(() => web ? null : language === 'java' ? inputHint(source) : { label: 'stdin' }, [source, language])
   const visits = useMemo(() => timeline(trace?.frames ?? []), [trace])
@@ -465,6 +473,10 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const file = programName(source, language)
   const note = explain(source, frame, memory?.previous, output, prior)
   const printed = to > from && from < output.length
+  const emptyDebugText = startingJS ? busy
+    : debugging && error && !frame ? 'Check the JavaScript console.'
+    : debugging && !source.trim() ? 'Add JavaScript to script.js to see its steps.'
+    : undefined
   function update(values, replacing = false, project = null) {
     const next = { ...draft, ...values }
     if (web) {
@@ -473,7 +485,9 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
       save('webProject', changedFiles)
       const reruns = changedFiles.javascript !== files.javascript || changedFiles.html !== files.html
       if (reruns && (replacing || !next.source.trim())) setTrace(null)
-      setWebDebug(null)
+      // Keep the selected JavaScript view during edits, including incomplete syntax.
+      if (!debugging || project) setWebDebug(null)
+      else setPanel('vars')
     }
     setDraft(next)
     setPlaying(false)
@@ -535,11 +549,12 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
       setIndex(0)
       if (mode === 'debug') {
         if (language !== 'javascript') changeLanguage('javascript')
+        setPanel('vars')
+        setTrace(null)
         setBusy('Starting JavaScript debugger')
         try {
           const recorder = await account.recorder('javascript')
           setWebDebug({ uid: account.user.uid, recorder })
-          setPanel('vars')
           saveExecution(historyKey(account.user.uid) + '.javascript',
             { source: files.javascript, input: '', mode, time: Date.now(), failed: false })
         } catch (e) {
@@ -825,7 +840,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               {trace && !error && (
                 <span className="status">
                   <i className="dot" />
-                  {web ? 'Live' : 'Complete'}
+                  {debugging ? 'Debug' : web ? 'Live' : 'Complete'}
                 </span>
               )}
               <Tool title="Copy output" onClick={copy} disabled={!output && !error}>
@@ -900,8 +915,8 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
         <section className={'rightPanel' + (web ? debugging ? ' webTrace' : ' webLive' : '')}>
           {web && <React.Suspense fallback={<div className="muted">Opening preview…</div>}>
             <WebPreview project={files} recorder={recordingWeb ? webDebug.recorder : null} revision={webRun}
-              onResult={result => setTrace(recordingWeb ? { ...result, uid: webDebug.uid } : result)}
-              frameIndex={debugging && panel === 'page' ? index : -1} debugging={debugging} modes={webModes}
+              onResult={result => !startingJS && setTrace(recordingWeb ? { ...result, uid: webDebug.uid } : result)}
+              frameIndex={debugging && panel === 'page' ? index : -1} debugging={debugging} showPage={panel === 'page'} modes={webModes}
               expanded={reset} expand={() => setExpanded(reset ? '' : 'visual')}
               rerun={() => execute(debugging ? 'debug' : 'run')} />
           </React.Suspense>}
@@ -926,7 +941,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               {reset ? <Minimize2 /> : <Maximize2 />}
             </Tool>
           </div>
-          <div className="stage">
+          <div className="stage" ref={stageEl}>
             {!account.active && (
               <div className="lockedViz">
                 <PlanPreview account={account} ran={!!trace && !error} />
@@ -955,7 +970,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               <>
                 <Diagram
                   key={layoutVersion}
-                  emptyText={debugging && !source.trim() ? 'Add JavaScript to script.js, then press Debug.' : undefined}
+                  emptyText={emptyDebugText}
                   setPlaying={setPlaying}
                   frame={frame}
                   memory={memory}

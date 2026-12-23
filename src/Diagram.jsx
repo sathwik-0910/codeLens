@@ -2,6 +2,7 @@ import React, { useId, useLayoutEffect, useRef } from 'react'
 import { ArrowRight, ArrowLeft, Braces, GripVertical } from 'lucide-react'
 import { useBoxLayout } from './useBoxLayout'
 import './boxes.css'
+import { treeLayout } from './debug/tree'
 import {
   activeIndex,
   matrixWrite,
@@ -17,29 +18,27 @@ import {
   summary,
 } from './debug/model'
 
-function Network({ frame, value, mode }) {
+function Network({ frame, value, mode, treeData }) {
   const arrow = useId()
-  const { nodes, edges } = network(frame, value, mode)
-  if (!nodes.length) return <Empty text="No nodes yet" />
+  const { nodes: raw, edges } = treeData || network(frame, value, mode)
+  if (!raw.length) return <Empty text="No nodes yet" />
   const tree = mode === 'tree'
-  const levels = Array.from({ length: 1 + Math.max(...nodes.map((n) => n.depth)) }, () => [])
-  nodes.forEach((n) => levels[n.depth].push(n))
-  const radius = Math.max(95, nodes.length * 12)
-  const w = tree ? Math.max(320, ...levels.map((l) => l.length * 102)) : 2 * radius + 144
-  const h = tree ? levels.length * 94 : 2 * radius + 96
-  nodes.forEach((n, i) => {
-    const row = levels[n.depth]
-    const angle = i * ((Math.PI * 2) / nodes.length) - Math.PI / 2
-    n.x = tree ? ((row.indexOf(n) + 0.5) * w) / row.length : w / 2 + Math.cos(angle) * radius
-    n.y = tree ? n.depth * 94 + 47 : nodes.length === 1 ? h / 2 : h / 2 + Math.sin(angle) * radius
+  const layout = tree && treeLayout(treeData)
+  const radius = Math.max(95, raw.length * 12)
+  const w = tree ? layout.width : 2 * radius + 144
+  const h = tree ? layout.height : 2 * radius + 96
+  const nodes = tree ? layout.nodes : raw.map((n, i) => {
+    const angle = i * ((Math.PI * 2) / raw.length) - Math.PI / 2
+    return { ...n, x: w / 2 + Math.cos(angle) * radius, y: raw.length === 1 ? h / 2 : h / 2 + Math.sin(angle) * radius }
   })
   return (
     <svg
       role="img"
       aria-label={
-        (tree ? 'Tree' : 'Graph') + ' with ' + nodes.length + ' nodes and ' + edges.length + ' edges'
+        (tree ? 'Tree' : 'Graph') + ' with ' + nodes.length + ' nodes and ' + edges.length + (edges.length === 1 ? ' edge' : ' edges')
       }
       className="network"
+      style={tree ? { '--minTreeWidth': w * 0.72 + 'px', '--minTreeHeight': h * 0.72 + 'px' } : undefined}
       viewBox={'0 0 ' + w + ' ' + h}
       width={w}
       height={h}
@@ -91,7 +90,7 @@ function Network({ frame, value, mode }) {
               markerEnd={'url(#' + arrow + ')'}
             />
             {tag !== '' && (
-              <text className="edgeLabel" x={cx + 11} y={cy - 3}>
+              <text className="edgeLabel" x={cx + (tag === 'L' ? -16 : 11)} y={cy - 3}>
                 {String(tag).slice(0, 5)}
               </text>
             )}
@@ -218,11 +217,11 @@ function ScalarBox({ frame, prior, item, focused, onSelect }) {
   )
 }
 
-function TraceDiagram({ frame, prior, v, mode }) {
+function TraceDiagram({ frame, prior, v, mode, treeData }) {
   const o = obj(frame, v.value)
   if (!o) return null
   if (['tree', 'nodes', 'edges', 'adjMatrix', 'graph'].includes(mode))
-    return <Network frame={frame} value={v.value} mode={mode} />
+    return <Network frame={frame} value={v.value} mode={mode} treeData={treeData} />
   if (mode === 'object') {
     const props = fields(frame, v.value)
     return props.length ? (
@@ -314,7 +313,8 @@ function TraceDiagram({ frame, prior, v, mode }) {
 function Structure({ item, slot, frame, prior, focused, onSelect }) {
   const mode = item && diagramKind(frame, item)
   const o = obj(frame, item?.value)
-  const size = mode === 'chain' ? chain(frame, item.value).values.length : o?.size
+  const treeData = mode === 'tree' ? network(frame, item.value, mode) : null
+  const size = treeData ? treeData.nodes.length : mode === 'chain' ? chain(frame, item.value).values.length : o?.size
   const length = o ? o.items.length / (o.kind === 'map' || o.kind === 'object' ? 2 : 1) : 0
   const { state, badge } = item ? statusOf(frame, prior, item) : {}
   const scroll = useRef()
@@ -378,11 +378,11 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
           {o && mode !== 'object' ? ' · ' + (dimensions || size) : ''}
         </span>
         {badge && <em className={'varBadge ' + state}>{badge}</em>}
-        {mode !== 'chain' && length < size && <small>First {length} shown</small>}
+        {!treeData && mode !== 'chain' && length < size && <small>First {length} shown</small>}
       </button>
       <div className="structureBody" ref={scroll}>
         {o ? (
-          <TraceDiagram frame={frame} prior={prior} v={item} mode={mode} />
+          <TraceDiagram frame={frame} prior={prior} v={item} mode={mode} treeData={treeData} />
         ) : (
           <span>{label(frame, item.value)}</span>
         )}

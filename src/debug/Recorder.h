@@ -4,6 +4,42 @@
 #include <string.h>
 #include <errno.h>
 #include <stdarg.h>
+#include <stdlib.h>
+
+// Snapshot only allocations made by the traced program, never arbitrary addresses.
+static struct { void *p; size_t size; } __cl_live[256];
+static const void *__cl_seen[100];
+static int __cl_count;
+static void *__cl_track(void *p, size_t size) {
+    if (p) for (int i = 0; i < 256; i++) if (!__cl_live[i].p) {
+        __cl_live[i].p = p;
+        __cl_live[i].size = size;
+        break;
+    }
+    return p;
+}
+static void __cl_forget(void *p) {
+    for (int i = 0; i < 256; i++)
+        if (__cl_live[i].p == p) __cl_live[i].p = NULL;
+}
+static void *__cl_malloc(size_t n) { return __cl_track(malloc(n), n); }
+static void *__cl_calloc(size_t n, size_t size) { return __cl_track(calloc(n, size), n * size); }
+static void __cl_free(void *p) { __cl_forget(p); free(p); }
+static void *__cl_realloc(void *p, size_t n) {
+    uintptr_t old = (uintptr_t)p;
+    void *next = realloc(p, n);
+    if (next || !n) __cl_forget((void *)old);
+    return __cl_track(next, n);
+}
+static int __cl_visit(const void *p, size_t size) {
+    if (!p || __cl_count >= 100) return 0;
+    for (int i = 0; i < __cl_count; i++) if (__cl_seen[i] == p) return 0;
+    for (int i = 0; i < 256; i++) if (__cl_live[i].p == p && __cl_live[i].size == size) {
+        __cl_seen[__cl_count++] = p;
+        return 1;
+    }
+    return 0;
+}
 
 static const char *__cl_calls[64];
 static int __cl_depth, __cl_events, __cl_bytes, __cl_budget, __cl_errno;
@@ -33,6 +69,7 @@ static int __cl_begin(int site, const char *action) {
     }
     __cl_used = 0;
     __cl_budget = 300;
+    __cl_count = 0;
     __cl_write("__SW_TOKEN__[%d,\"%s\",[", site, action);
     for (int i=0; i<__cl_depth && i<64; ++i)
         __cl_write("%s\"%s\"", i ? "," : "", __cl_calls[i]);
@@ -51,7 +88,7 @@ static void __cl_end(void) {
     errno = __cl_errno;
 }
 
-// Dispatch by actual C type. Never follow a user's pointer to read memory.
+// Scalar pointers are displayed by address. Tree probes check allocation bounds separately.
 #define __cl_number(name, type, fmt) static void name(const void *p) { \
     __cl_write("\"" fmt "\"", *(const type *)p); \
 }

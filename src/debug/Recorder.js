@@ -50,7 +50,7 @@ function javascriptRecorder(tick, record) {
       if (typeof value === 'function') return 'ƒ ' + limited(value.name || 'anonymous')
       if (value === null || typeof value !== 'object') return limited(value)
       if (seen.has(value)) return seen.get(value)
-      if (depth >= 6 || heap.length >= 80) return '…'
+      if (depth >= 80 || heap.length >= 80) return '…'
       if (value instanceof Element) return describe(value)
       if (value instanceof Date) return limited(value)
       if (value instanceof Promise) return 'Promise'

@@ -5,7 +5,7 @@ import { instrument } from '../src/instrument.js'
 import { blankWeb, editWebProject, loadWebProject, webStarter } from '../src/webStarter.js'
 import { planMemory } from '../src/debug/layout.js'
 import { timeline } from '../src/debug/timeline.js'
-import { diagramKind, explain } from '../src/debug/model.js'
+import { diagramKind, explain, network } from '../src/debug/model.js'
 
 test('an untouched example appears only until the user clears or replaces it', () => {
   assert.equal(loadWebProject(null, {}), webStarter)
@@ -39,6 +39,21 @@ function run(code, debug = true) {
   new Function(js.hook, 'print', js.code)(api, value => values.push(value))
   return {frames, values}
 }
+
+test('JS traces a skewed binary tree and recursive traversal past six levels', () => {
+  const {frames, values} = run([
+    'class Node { constructor(val) { this.val=val; this.left=this.right=null } }',
+    'const root = new Node(0); let p = root;',
+    'for(let i=1; i<10; i++) { p.right=new Node(i); p=p.right }',
+    'function count(n) { return n ? 1 + count(n.right) : 0 }',
+    'print(count(root))',
+  ].join('\n'))
+  assert.deepEqual(values, [10])
+  const f = frames.at(-1)
+  const tree = network(f, f.vars.find(v=>v.name==='root').value, 'tree')
+  assert.equal(tree.nodes.length, 10)
+  assert.ok(tree.edges.every(e=>e.tag==='R'))
+})
 
 test('JS keeps separate boxes, describes real values and follows each loop pass', () => {
   const code = 'let a = 5;\nlet b = 6;\nlet sum = a + b;\nfor (let i=0;i<4;i++) sum += i;\nprint(sum)'

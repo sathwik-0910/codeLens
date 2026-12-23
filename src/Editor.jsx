@@ -140,11 +140,26 @@ export default function Editor({ language, source, onChange, line, busy, onJump,
     if (busy) closeCompletion(cm)
     const valid = line > 0 && line <= cm.state.doc.lines
     const effects = [mark.of(valid ? line : 0), editable.reconfigure(EditorState.readOnly.of(busy))]
-    if (valid)
+    const mobile = matchMedia('(max-width: 780px)').matches
+    if (valid && !mobile)
       effects.push(
         EditorView.scrollIntoView(cm.state.doc.line(line).from, { y: 'nearest', yMargin: 40 }),
       )
     cm.dispatch({ effects })
+    // CodeMirror's default scroll also moves scrollable ancestors. On phones
+    // that pulls the diagram beneath the fixed playback bar on each step.
+    if (valid && mobile) cm.requestMeasure({
+      key: mark,
+      read(view) {
+        if (line > view.state.doc.lines) return 0
+        const block = view.lineBlockAt(view.state.doc.line(line).from)
+        const viewport = view.scrollDOM.getBoundingClientRect()
+        const top = view.documentTop + block.top - viewport.top
+        const bottom = view.documentTop + block.bottom - viewport.bottom
+        return top < 16 ? top - 16 : bottom > -16 ? bottom + 16 : 0
+      },
+      write(delta, view) { if (delta) view.scrollDOM.scrollTop += delta },
+    })
   }, [line, busy])
   return <div className="code" ref={host} style={{ '--font': fontSize + 'px' }} />
 }

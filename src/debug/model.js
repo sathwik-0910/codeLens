@@ -11,7 +11,7 @@ export function pairs(items) {
   return Array.from({ length: items.length / 2 }, (_, i) => [items[2 * i], items[2 * i + 1]])
 }
 const links = /^(next|nextNode|link)$/i
-const treeFields = /^(left|right|leftChild|rightChild|children|lchild|rchild)$/i
+const treeFields = /^(?:(?:left|right)(?:_?(?:child|node|ptr))?|[lr]_?child|children)$/i
 const graphFields = /^(adj|neighbors|neighbours|edges|connections|adjacent|adjacencyList)$/i
 const keyFields = /^(val|value|key|label|data|id|name|item|number|x)$/i
 const seq = ['list', 'array', 'queue', 'linked', 'set', 'stack']
@@ -24,7 +24,7 @@ export function label(frame, ref) {
   if (!o) return String(ref)
   const props = fields(frame, ref)
   const named = props.find(([key, v]) => keyFields.test(key) && typeof v !== 'number')
-  const any = props.find(([, v]) => typeof v === 'string')
+  const any = props.find(([k, v]) => !treeFields.test(k) && !links.test(k) && typeof v === 'string')
   return String((named || any)?.[1] ?? (o.type || o.kind) + ' #' + (ref + 1))
 }
 export function summary(frame, ref) {
@@ -65,13 +65,18 @@ export const names = {
   value: 'Value',
   chain: 'Linked list',
 }
+function wrappedRoot(frame, props) {
+  const root = props.find(([key]) => /^root$/i.test(key))?.[1]
+  if (fields(frame, root).some(([key]) => treeFields.test(key))) return root
+}
 export function diagramKind(frame, v) {
   const o = obj(frame, v.value)
   if (!o) return 'value'
   const { kind, items } = o
   if (kind === 'object') {
-    const keys = fields(frame, v.value).map(([name]) => name)
-    if (keys.some((f) => treeFields.test(f))) return 'tree'
+    const props = fields(frame, v.value)
+    const keys = props.map(([name]) => name)
+    if (keys.some((f) => treeFields.test(f)) || wrappedRoot(frame, props) != null) return 'tree'
     if (keys.some((f) => links.test(f))) return 'chain'
     if (keys.some((f) => graphFields.test(f))) return 'nodes'
     return 'object'
@@ -178,6 +183,10 @@ export function network(frame, root, mode) {
     edges = [],
     ids = new Map(),
     seen = new Set()
+  if (mode === 'tree') {
+    const props = fields(frame, root)
+    if (!props.some(([key]) => treeFields.test(key))) root = wrappedRoot(frame, props) ?? root
+  }
   const data = obj(frame, root)
   const add = (id, value, depth = 0) => {
     if (!ids.has(id)) {
@@ -195,6 +204,7 @@ export function network(frame, root, mode) {
     }
   }
   const entry = (ref) => add(ref, label(frame, ref).replace(/^"(.*)"$/, '$1'))
+  if (!data) return { nodes, edges }
   if (mode === 'tree' && data.kind !== 'object') {
     data.items.forEach((value, i) => {
       if (value === null) return
@@ -207,6 +217,8 @@ export function network(frame, root, mode) {
     for (const ref of todo) {
       const from = ids.get(ref)
       const f = fields(frame, ref)
+      // Member declaration order can be right-first, especially in user classes.
+      if (mode === 'tree') f.sort(([a], [b]) => Number(/^r/i.test(a)) - Number(/^r/i.test(b)))
       for (const [key, v] of f) {
         if (mode === 'tree' && !treeFields.test(key)) continue
         if (mode === 'nodes' && f.some(([k]) => graphFields.test(k)) && !graphFields.test(key)) continue
@@ -214,7 +226,7 @@ export function network(frame, root, mode) {
         if (!dest) continue
         const tag = mode === 'tree' ? (/^l/i.test(key) ? 'L' : /^r/i.test(key) ? 'R' : '') : ''
         for (const child of seq.includes(dest.kind) ? dest.items : [v]) {
-          if (child === null) continue
+          if (child === null || (mode === 'tree' && ['null', 'undefined', 'NULL', 'nullptr'].includes(child))) continue
           if (!ids.has(child)) todo.push(child)
           const to = add(child, label(frame, child), nodes[from].depth + 1)
           edge(from, to, tag)

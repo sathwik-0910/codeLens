@@ -5,7 +5,7 @@ import { createCompiler } from '@live-codes/clang-wasm'
 import { instrumentCpp, decodeCpp } from '../src/debug/cpp.js'
 import { runPython } from '../src/debug/python.js'
 import { timeline } from '../src/debug/timeline.js'
-import { diagramKind, chain, summary } from '../src/debug/model.js'
+import { diagramKind, chain, summary, network } from '../src/debug/model.js'
 import { planMemory } from '../src/debug/layout.js'
 
 const token = '@@trace@@'
@@ -65,6 +65,60 @@ test('C captures recursion, strings, pointers to local structs, cycles and call 
   const end = frames.at(-1)
   assert.deepEqual(end.calls, ['main'])
   assert.deepEqual(chain(end, variable(end,'head').value), {values:['1','2'],cycle:0})
+})
+
+test('C traces heap nodes, recursive visits, aliased links, and removal', async () => {
+  const {frames,output} = await cTrace(`#include <stdlib.h>
+typedef struct Node { int data; struct Node *right, *left; } Node;
+Node *make(int v) {
+  Node *n = (Node*)malloc(sizeof(Node));
+  n->data = v;
+  n->left = n->right = NULL;
+  return n;
+}
+int count(Node *n) { if (!n) return 0; return 1+count(n->left)+count(n->right); }
+int main() {
+  Node *root = make(8);
+  root->right = make(10);
+  root->left = make(3);
+  root->left->right = make(6);
+  int total = count(root);
+  printf("%d",total);
+  free(root->left->right);
+  free(root->left);
+  free(root->right);
+  free(root);
+  return 0;
+}`)
+  assert.equal(output,'4')
+  const f = frames.find(f => f.code.startsWith('printf'))
+  const tree = network(f,variable(f,'root').value,'tree')
+  assert.deepEqual(tree.nodes.map(n=>n.value), ['8','3','10','6'])
+  assert.deepEqual(tree.edges.map(e=>e.tag), ['L','R','R'])
+  assert.equal(frames.at(-1).heap.length, 0)
+  assert.ok(frames.some(f=>f.calls.includes('make')))
+})
+
+test('Python captures deep binary trees with snake_case fields and duplicate values', async () => {
+  const {frames, output} = await python(`class Node:
+    __slots__ = ('val', 'right_child', 'left_child')
+    def __init__(self, n):
+        self.val = n
+        self.right_child = self.left_child = None
+def count(node):
+    if node is None: return 0
+    return 1 + count(node.left_child) + count(node.right_child)
+root = Node(0)
+p = root
+for i in range(9):
+    p.left_child = Node(i)
+    p = p.left_child
+print(count(root))`)
+  assert.equal(output.trim(),'10')
+  const f = frames.at(-1)
+  const root = variable(f,'root')
+  assert.equal(diagramKind(f,root),'tree')
+  assert.equal(network(f,root.value,'tree').nodes.length,10)
 })
 
 test('Python input, loop counts, recursion, exceptions and output agree with plain CPython', async () => {

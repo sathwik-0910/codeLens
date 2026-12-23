@@ -75,7 +75,7 @@ def snapshot(frame):
 
     def capture(v, key="", depth=0):
         nonlocal budget
-        if budget <= 0 or depth > 7:
+        if budget <= 0 or depth > 80:
             return "…"
         budget -= 1
         t = type(v)
@@ -104,7 +104,18 @@ def snapshot(frame):
             try:
                 fields = object.__getattribute__(v, "__dict__")
             except AttributeError:
-                return "<" + t.__name__ + ">"
+                # Slot-only nodes have no __dict__. Read actual storage slots,
+                # without invoking properties or user-defined getters.
+                fields = {}
+                for cls in t.__mro__:
+                    for name, slot in vars(cls).items():
+                        if type(slot) is types.MemberDescriptorType:
+                            try:
+                                fields[name] = slot.__get__(v, t)
+                            except AttributeError:
+                                pass
+                if not fields:
+                    return "<" + t.__name__ + ">"
             kind, items, size = "object", fields.items(), len(fields)
         index = seen[id(v)] = len(heap)
         values = []

@@ -5,6 +5,7 @@
 #include <vector>
 #include <string>
 #include <type_traits>
+#include <memory>
 
 namespace cl_trace {
 using namespace std;
@@ -25,10 +26,63 @@ inline void quote(ostream& out, const string& s) {
   }
   out << '"';
 }
+// Only expand pointers returned by known scalar new expressions. Local
+// objects are captured directly and aliases resolve by address in the decoder.
+template<class T> inline T* live[256] = {};
+template<class T> T* track(T* p) {
+  for (auto& slot : live<T>) if (!slot) { slot = p; break; }
+  return p;
+}
+template<class T> T* forget(T* p) {
+  for (auto& slot : live<remove_cv_t<T>>) if (slot == p) slot = nullptr;
+  return p;
+}
+inline const void* seen[100];
+inline int used;
+inline void address(ostream& out, const void* p) {
+  out << '"' << p << '"';
+}
+template<class T> constexpr bool treeNode = requires(const T& t) { t.left; t.right; } ||
+    requires(const T& t) { t.leftChild; t.rightChild; } ||
+    requires(const T& t) { t.left_child; t.right_child; } ||
+    requires(const T& t) { t.lchild; t.rchild; } ||
+    requires(const T& t) { t.leftNode; t.rightNode; } ||
+    requires(const T& t) { t.leftPtr; t.rightPtr; } ||
+    requires(const T& t) { t.root->left; t.root->right; };
 inline int budget;
 template<class T> void value(ostream& out, const T& item, int depth = 0) {
   if (--budget < 0 || depth > 5) { out << "\"...\""; return; }
-  if constexpr (is_same_v<T, string>) quote(out, item);
+  if constexpr (is_pointer_v<T> && treeNode<remove_pointer_t<T>> && !is_volatile_v<remove_pointer_t<T>>) {
+    if (!item) { out << "\"nullptr\""; return; }
+    for (auto p : live<remove_cv_t<remove_pointer_t<T>>>) if (item == p) {
+      value(out, *p, depth);
+      return;
+    }
+    address(out, item);
+  } else if constexpr (treeNode<T> && !is_volatile_v<T>) {
+    const void* addr = addressof(item);
+    for (int i = 0; i < used; i++) if (seen[i] == addr) { address(out, addr); return; }
+    if (used >= 100) { out << "\"...\""; return; }
+    seen[used++] = addr;
+    out << "{\"addr\":";
+    address(out, addr);
+    out << ",\"fields\":{";
+    bool first = true;
+    auto field = [&](const char* key, const auto& v) {
+      if (!first) out << ',';
+      first = false;
+      quote(out, key);
+      out << ':';
+      value(out, v, depth);
+    };
+    #define CL_FIELD(key) if constexpr (requires { item.key; }) field(#key, item.key)
+    CL_FIELD(val); CL_FIELD(data); CL_FIELD(value); CL_FIELD(key); CL_FIELD(x); CL_FIELD(label);
+    CL_FIELD(left); CL_FIELD(right); CL_FIELD(leftChild); CL_FIELD(rightChild);
+    CL_FIELD(left_child); CL_FIELD(right_child); CL_FIELD(lchild); CL_FIELD(rchild);
+    CL_FIELD(leftNode); CL_FIELD(rightNode); CL_FIELD(leftPtr); CL_FIELD(rightPtr); CL_FIELD(root);
+    #undef CL_FIELD
+    out << "}}";
+  } else if constexpr (is_same_v<T, string>) quote(out, item);
   else if constexpr (is_same_v<T, char>) quote(out, string(1, item));
   else if constexpr (is_same_v<T, unsigned char> || is_same_v<T, signed char>) quote(out, to_string(+item));
   else if constexpr (is_arithmetic_v<T>) {
@@ -73,6 +127,7 @@ template<class... Args> bool step(int id, const char* action, const Args&... arg
   }
   ++events;
   budget = 300;
+  used = 0;
   ostringstream out;
   out << "__SW_TOKEN__[" << id << ",\"" << action << "\",[";
   size_t first = calls.size() > 40 ? calls.size()-40 : 0;

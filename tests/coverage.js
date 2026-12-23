@@ -44,6 +44,26 @@ class Main {
 }
 
 export const programs = [
+  {
+    title: 'Right-first binary tree with sparse branches and recursive traversal',
+    source: `class Node { int data; Node right,left; Node(int x){ data=x; } }
+class Main {
+  static void visit(Node p) {
+    if (p == null) return;
+    visit(p.left);
+    System.out.print(p.data + " ");
+    visit(p.right);
+  }
+  public static void main(String[] args) {
+    Node root=new Node(8);
+    root.right=new Node(10);
+    root.left=new Node(3);
+    root.left.right=new Node(6);
+    visit(root);
+  }
+}`,
+    input: '', output: '3 6 8 10',
+  },
   substring,
   {
     title: 'Nested and skipped loops',

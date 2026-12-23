@@ -4,7 +4,44 @@ import { readFileSync } from 'node:fs'
 import { createCompiler } from '@live-codes/clang-wasm'
 import { instrumentCpp, decodeCpp } from '../src/debug/cpp.js'
 import { timeline } from '../src/debug/timeline.js'
-import { diagramKind, summary } from '../src/debug/model.js'
+import { diagramKind, summary, network } from '../src/debug/model.js'
+
+test('C++ records binary tree factories, local nodes, recursive calls and deletes', async () => {
+  const source = `#include <iostream>
+struct Node {
+  int val; Node *left, *right;
+  Node(int v): val(v), left(nullptr), right(nullptr) {}
+};
+Node *make(int n){return new Node(n);}
+int count(Node *p){if(!p) return 0; return 1+count(p->left)+count(p->right);}
+int main(){
+  Node last(6);
+  Node *root=make(8);
+  root->right=new Node(10);
+  root->left=make(3);
+  root->left->right=&last;
+  int n=count(root);
+  std::cout<<n;
+  delete root->right;
+  delete root->left;
+  delete root;
+  return 0;
+}`
+  const token = '@@test@@'
+  const trace = instrumentCpp(source, readFileSync('src/debug/Recorder.hpp','utf8'), token)
+  const compiler = await createCompiler('cpp')
+  const result = await compiler.run(trace.code, '')
+  assert.deepEqual(result.errors, [])
+  const {output,frames} = decodeCpp(result.output, token, trace.sites)
+  assert.equal(output, '4')
+  const f = frames.find(f=>f.code.startsWith('std::cout'))
+  const root = f.vars.find(v=>v.name==='root')
+  assert.equal(diagramKind(f,root),'tree')
+  const tree = network(f,root.value,'tree')
+  assert.deepEqual(tree.nodes.map(n=>n.value), ['8','3','10','6'])
+  assert.deepEqual(tree.edges.map(e=>e.tag), ['L','R','R'])
+  assert.equal(frames.at(-1).heap.length,1)
+})
 
 test('C++ keeps output, loop passes, function calls and nested data in sync', async () => {
   const source = [

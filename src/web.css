@@ -76,8 +76,8 @@
   flex-shrink: 0;
   border: none;
 }
-.webTrace .webOutput { display: none; }
-.webTrace:has(.tabs button:first-child[aria-pressed=true]) .webOutput { display: grid; grid-area: 5 / 1; }
+.webTrace .webOutput { grid-area: 5 / 1; }
+.webOutput[hidden] { display: none; }
 .webTrace .tabs { gap: 12px; }
 .webTrace .detected { display: none; }
 .webTrace .previewBar { min-height: 0; }
@@ -99,6 +99,7 @@
 }
 @media (max-width: 780px) {
   .webWorkspace .webTabs { flex-shrink: 0; }
+  .webWorkspace .webTrace .stage { scroll-margin-bottom: 90px; }
   .webWorkspace .layout .webOutput { height: clamp(390px, 58dvh, 720px); border-radius: 8px; overflow: hidden; }
   .webWorkspace .layout.onlyVisual .webOutput { height: calc(100dvh - 84px); }
   .webWorkspace .webTrace .webOutput { order: 5; }

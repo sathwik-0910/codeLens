@@ -21,6 +21,15 @@
 .structure .structTitle .kindTag { overflow: hidden; text-overflow: ellipsis; }
 .structure .structTitle small { overflow: hidden; text-overflow: ellipsis; }
 .structureBody > .network { height: auto; }
+/* Keep large trees legible at their default size. A manually resized
+   viewport can still zoom the entire diagram in or out. */
+.structure[data-kind='tree']:not([data-sized]) .structureBody {
+  max-height: clamp(215px, 37dvh, 365px);
+}
+.structure[data-kind='tree']:not([data-sized]) .network {
+  min-width: var(--minTreeWidth);
+  min-height: var(--minTreeHeight);
+}
 .scopeTray .scalar[data-sized],
 .scopeTray .structure[data-variable][data-sized] {
   width: min(100cqw, var(--boxWidth));

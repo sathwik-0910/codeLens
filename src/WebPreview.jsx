@@ -49,7 +49,7 @@ const shell = '<!doctype html><html><head><meta charset="utf-8">' +
 
 const devices = [[0, 'Responsive', Monitor], [768, 'Tablet', Tablet], [390, 'Phone', Smartphone]]
 
-export default function WebPreview({ project, recorder, revision, onResult, frameIndex, expanded, expand, rerun, debugging, modes }) {
+export default function WebPreview({ project, recorder, revision, onResult, frameIndex, expanded, expand, rerun, debugging, showPage, modes }) {
   const [width, setWidth] = useState(0)
   const [scale, setScale] = useState(1)
   const host = useRef(null), active = useRef(null), latest = useRef(null)
@@ -101,7 +101,7 @@ export default function WebPreview({ project, recorder, revision, onResult, fram
     }
     // Coalesce keystrokes without waiting for typing to stop entirely.
     const delay = Math.min(80, Math.max(0, lastRender.current + 135 - performance.now()))
-    const timer = setTimeout(start, recorder ? 0 : delay)
+    const timer = setTimeout(start, delay)
     return () => {
       alive = false
       clearTimeout(timer)
@@ -114,7 +114,7 @@ export default function WebPreview({ project, recorder, revision, onResult, fram
   useEffect(() => { active.current?.postMessage({ css: project.css }) }, [project.css])
   useEffect(() => { active.current?.postMessage({ focus: frameIndex }) }, [frameIndex, debugging])
   return (
-    <div className="webOutput">
+    <div className="webOutput" hidden={debugging && !showPage}>
       <div className="bar previewBar">
         {debugging ? <><i className="dot" /><strong>Interactive page</strong></> : modes}
         <div className="spacer" />
