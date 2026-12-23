@@ -392,7 +392,7 @@ function Structure({ item, slot, frame, prior, focused, onSelect }) {
   )
 }
 
-export default function Diagram({ frame, memory, selected, onSelect, printed, setPlaying }) {
+export default function Diagram({ frame, memory, selected, onSelect, printed, setPlaying, emptyText }) {
   const ref = useRef()
   useBoxLayout(ref, memory, setPlaying)
   // Scroll only enough to reveal an off-screen matrix write. Never recenter
@@ -424,7 +424,7 @@ export default function Diagram({ frame, memory, selected, onSelect, printed, se
         <Empty
           text={
             !frame
-              ? 'Press Debug to begin at step 1.'
+              ? emptyText || 'Press Debug to begin at step 1.'
               : printed
                 ? 'This line writes to Output.'
                 : 'No variables on this step.'

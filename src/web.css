@@ -30,7 +30,39 @@
 .webWorkspace .rightPanel.webLive { grid-template-rows: minmax(0,1fr); }
 .webOutput { display: grid; grid-template-rows: 42px minmax(0,1fr); min-height: 0; min-width: 0; }
 .webOutput .bar { padding: 0 12px; gap: 4px; }
-.webOutput .dot { background: var(--sage); color: var(--sage); margin: 0 5px 0 2px; }
+.webWorkspace .rightPanel .dot { background: var(--sage); color: var(--sage); }
+.webModes {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--recess);
+}
+.webModes button {
+  height: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sub);
+}
+.webModes button:last-child { color: var(--gold); }
+.webModes button[aria-pressed=true] { background: var(--raised); color: var(--cream); border-color: var(--rule); }
+.webModes button:last-child[aria-pressed=true] { color: var(--gold); background: var(--umber); border-color: var(--bronze); }
+@container (max-width: 460px) {
+  .webModes button { padding-inline: 7px; font-size: 12px; }
+  .webModes svg, .webModes .dot { display: none; }
+  .webLive .previewBar { padding-inline: 6px; gap: 2px; }
+  .webLive .previewBar .tool { width: 27px; }
+}
+@container (max-width: 340px) {
+  .webModes button { padding-inline: 4px; }
+  .webLive .previewBar .tool { width: 25px; }
+}
 .webOutput .tool[aria-pressed=true] { background: var(--shade); color: var(--gold); border-color: var(--rule); }
 .webViewport { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--recess); display: flex; justify-content: center; }
 .webViewport iframe.staging { position: absolute; visibility: hidden; pointer-events: none; }

@@ -387,7 +387,8 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
     Object.fromEntries(Object.keys(webStarter).map(key => [key, read('program' + suffix(key), null)]))))
   const [webRun, setWebRun] = useState(0)
   const [webDebug, setWebDebug] = useState(null)
-  const debugging = !!(web && webDebug && account.active && webDebug.uid === account.user?.uid)
+  const recordingWeb = !!(web && webDebug && account.active && webDebug.uid === account.user?.uid)
+  const debugging = recordingWeb && !webDebug.preview
   useEffect(() => {
     if (web) return
     const network = navigator.connection
@@ -406,7 +407,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   const original = baseline?.source === source && baseline?.input === input
   const [recording, setTrace] = useState(null)
   const trace =
-    recording?.uid && (!account.active || account.user?.uid !== recording.uid)
+    recording?.uid && (!account.active || account.user?.uid !== recording.uid || (web && !debugging))
       ? { ...recording, frames: [] }
       : recording
   useEffect(() => {
@@ -645,6 +646,24 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
   }
   const reset = expanded === 'visual'
   const active = trace?.frames?.length > 0 && !busy
+  function switchWebView(visualize) {
+    if (busy || debugging === visualize) return
+    if (!recordingWeb) return execute('debug')
+    // Leave the running iframe, event handlers and current step intact.
+    setPlaying(false)
+    setWebDebug({ ...webDebug, preview: !visualize })
+  }
+  const webModes = web && (
+    <div role="group" className="webModes" aria-label="JavaScript view">
+      <button aria-pressed={!debugging} disabled={!!busy} onClick={() => switchWebView(false)}>
+        <i className="dot" />Live preview
+      </button>
+      <button aria-pressed={debugging} disabled={!!busy} onClick={() => switchWebView(true)}
+        title="Step through script.js">
+        <Box size={15} />Visualizer
+      </button>
+    </div>
+  )
   snapshotRef.current = {
     language,
     source,
@@ -880,17 +899,15 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
         <Splitter name="columns" />
         <section className={'rightPanel' + (web ? debugging ? ' webTrace' : ' webLive' : '')}>
           {web && <React.Suspense fallback={<div className="muted">Opening preview…</div>}>
-            <WebPreview project={files} recorder={debugging ? webDebug.recorder : null} revision={webRun}
-              onResult={result => setTrace(debugging ? { ...result, uid: webDebug.uid } : result)}
-              frameIndex={panel === 'page' ? index : -1} debugging={debugging}
+            <WebPreview project={files} recorder={recordingWeb ? webDebug.recorder : null} revision={webRun}
+              onResult={result => setTrace(recordingWeb ? { ...result, uid: webDebug.uid } : result)}
+              frameIndex={debugging && panel === 'page' ? index : -1} debugging={debugging} modes={webModes}
               expanded={reset} expand={() => setExpanded(reset ? '' : 'visual')}
               rerun={() => execute(debugging ? 'debug' : 'run')} />
           </React.Suspense>}
           {(!web || debugging) && <>
           <div className="bar vizBar">
-            <Box />
-            <strong>Visualizer</strong>
-            {debugging && <button className="mini" onClick={() => execute('run')}>Live preview</button>}
+            {debugging ? webModes : <><Box /><strong>Visualizer</strong></>}
             <div className="spacer" />
             {variable && (
               <span className="detected">
@@ -938,6 +955,7 @@ function Workspace({ account, fontSize, resize, help, report, snapshotRef }) {
               <>
                 <Diagram
                   key={layoutVersion}
+                  emptyText={debugging && !source.trim() ? 'Add JavaScript to script.js, then press Debug.' : undefined}
                   setPlaying={setPlaying}
                   frame={frame}
                   memory={memory}

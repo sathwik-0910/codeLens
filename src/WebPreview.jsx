@@ -49,7 +49,7 @@ const shell = '<!doctype html><html><head><meta charset="utf-8">' +
 
 const devices = [[0, 'Responsive', Monitor], [768, 'Tablet', Tablet], [390, 'Phone', Smartphone]]
 
-export default function WebPreview({ project, recorder, revision, onResult, frameIndex, expanded, expand, rerun, debugging }) {
+export default function WebPreview({ project, recorder, revision, onResult, frameIndex, expanded, expand, rerun, debugging, modes }) {
   const [width, setWidth] = useState(0)
   const [scale, setScale] = useState(1)
   const host = useRef(null), active = useRef(null), latest = useRef(null)
@@ -116,7 +116,7 @@ export default function WebPreview({ project, recorder, revision, onResult, fram
   return (
     <div className="webOutput">
       <div className="bar previewBar">
-        <i className="dot" /><strong>{debugging ? 'Interactive page' : 'Live preview'}</strong>
+        {debugging ? <><i className="dot" /><strong>Interactive page</strong></> : modes}
         <div className="spacer" />
         {devices.map(([px, label, Icon]) => (
           <button key={label} className="tool" title={label} aria-label={label} aria-pressed={width === px}
