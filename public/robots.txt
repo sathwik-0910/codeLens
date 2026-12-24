@@ -1,0 +1,57 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+# Explicitly welcome search & AI crawlers
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /__/auth/
+
+Sitemap: https://code-lens-vert-alpha.vercel.app/sitemap.xml

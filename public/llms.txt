@@ -1,0 +1,46 @@
+# CodeLens
+
+> A dark, browser-based code editor and step-by-step visual debugger for learning programming and data structures in Java, C++, C, Python, HTML, CSS, and JavaScript.
+
+CodeLens runs user programs directly inside the browser using WebAssembly — no local compiler or setup is required. Everyone can run code for free, and Pro/Max plans unlock the full step-by-step visual debugger. Source code, standard input, and execution traces remain local to the user's browser unless explicitly shared in a bug report.
+
+## Live Site & Links
+
+- [CodeLens Web App](https://code-lens-vert-alpha.vercel.app/): Main workspace editor, runner, live web preview, and visual debugger.
+- [GitHub Repository](https://github.com/sathwik-0910/codeLens): Source code and documentation.
+- [Sitemap](https://code-lens-vert-alpha.vercel.app/sitemap.xml): XML sitemap for search engines.
+
+## Supported Languages & Runtimes
+
+- **Java**: Compiled and run in the browser using OpenJDK `javac` and TeaVM (WebAssembly GC).
+- **C++ & C**: Compiled and run in the browser using Clang (WebAssembly).
+- **Python**: Executed in a fresh CPython 3.12 WebAssembly instance with bundled standard library.
+- **HTML, CSS & JavaScript**: Shared live web preview with optional step-by-step JavaScript execution tracing.
+
+## Key Features
+
+- **Step-by-Step Playback**: Move forward/backward through immutable snapshots, jump to loop iterations, click line numbers to revisit statements, and view highlighted stdout per step.
+- **Data Structure Visualizations**:
+  - Primitives (numbers, booleans, characters, strings)
+  - 1D and 2D/ragged arrays, lists, and sets
+  - Stacks, queues, deques, and linked lists
+  - Maps (key-value pairs)
+  - Linked nodes with cycle detection
+  - Binary and general trees
+  - Graphs (adjacency lists, edge pairs, adjacency matrices, node neighbor references)
+  - Custom class instances and declared fields
+- **Call Stack**: Shows active function/method frames during recursion.
+- **Local History**: Stores the last 30 distinct programs and inputs per language in browser storage.
+- **Workspace**: Resizable desktop/mobile panels, dark theme, built-in local code suggestions (`Ctrl + Space`), and `.java`/`.cpp`/`.c`/`.py` file downloads.
+
+## Plans
+
+- **Free**: Run Java, C++, C, Python, HTML, CSS, and JavaScript in the browser.
+- **Pro**: ₹9 for 2 calendar months — unlocks the full visual debugger (one-time, non-recurring).
+- **Max**: ₹49 for 12 calendar months — unlocks the full visual debugger (one-time, non-recurring).
+
+## Privacy & Limits
+
+- Code, standard input, and traces stay in the browser unless the user chooses to include them in a report.
+- Teaching-focused single-file console programs (plus a shared HTML/CSS/JS web workspace).
+- Traces hold up to 800 steps. Java has a 20-second timeout; C, C++, and Python allow up to 60 seconds to compile and run.
